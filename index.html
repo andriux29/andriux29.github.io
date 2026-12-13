@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16261d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Žvyrkelis – moto maršrutai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/*
+VOICE: ramus, aiškus įrankis vairuotojui su pirštinėmis – dideli mygtukai, trumpi užrašai.
+IDEA: topografinis žygio lapas: žemėlapis + kelio dangos juosta kaip kelionės knygelė.
+PICTURE: pats žemėlapis su dangos spalvomis nuspalvintu maršrutu.
+COLOUR and TYPE: miško žalia pagrindas, oranžinis akcentas, raudona – pavojai; Barlow / Barlow Condensed.
+LAYOUT: žemėlapis per visą ekraną, viršuje paieška, apačioje ištraukiamas skydelis; plačiame ekrane – kairėje kolona.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141b17);--bg2:light-dark(#f2f5f3,#1c2520);--ink:light-dark(#15201a,#eaf0ec);--mut:light-dark(#5a6a61,#9fb0a6);
+--line:light-dark(#dfe5e1,#2b3630);--acc:#e8590c;--forest:#1f5f3f;--bad:#d9302c;--ok:#2f9e44;--mid:#e67700;
+--toph:120px;--sheeth:260px;--sh:0 6px 24px rgba(0,0,0,.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+#map{position:fixed;inset:0;background:#cfd8d2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.leaflet-top{top:var(--toph)}.leaflet-bottom{bottom:var(--sheeth)}
+.leaflet-control-layers{font:15px Barlow,sans-serif}
+.leaflet-control-layers-toggle{width:44px!important;height:44px!important}
+#bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:1200;pointer-events:none}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+#bar.on i{width:85%;transition:width 12s cubic-bezier(.1,.6,.3,1)}
+#top{position:fixed;z-index:1000;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--bg);box-shadow:var(--sh);border-radius:0 0 16px 16px}
+.row{display:flex;align-items:center;gap:6px}
+.brand{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.3px;flex:1;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.ic{width:44px;height:44px;border:0;border-radius:12px;background:var(--bg2);display:grid;place-items:center;flex:none}
+.ic svg{width:22px;height:22px}
+.ic:focus-visible,.btn:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fields{position:relative;margin-top:6px;display:grid;gap:6px}
+.f{display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:12px;padding-left:8px}
+.f input{flex:1;height:44px;border:0;background:transparent;font-size:16px;outline:none;padding:0 4px}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 13px Barlow;color:#fff;flex:none}
+.dot.a{background:var(--ok)}.dot.b{background:var(--bad)}
+.f .ic{background:transparent}
+#sug{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border-radius:12px;box-shadow:var(--sh);z-index:5;max-height:50vh;overflow:auto}
+#sug li{padding:10px 12px;border-radius:8px;cursor:pointer}
+#sug li:hover,#sug li.k{background:var(--bg2)}
+#sug small{display:block;color:var(--mut);font-size:13px}
+#sug li.hh{cursor:default;padding:6px 12px}#sug li.hh:hover{background:none}
+#sug li.hh button{border:0;background:none;color:var(--acc);font-weight:600;padding:6px 0;min-height:36px}
+#sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;background:var(--bg);box-shadow:var(--sh);border-radius:18px 18px 0 0;display:flex;flex-direction:column;max-height:46vh;padding-bottom:env(safe-area-inset-bottom);transition:max-height .25s}
+#sheet[data-s=min]{max-height:118px}
+#sheet[data-s=max]{max-height:82vh}
+#handle{border:0;background:none;height:22px;display:grid;place-items:center;flex:none}
+#handle span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+#sumline{padding:0 14px 6px;font-weight:600;color:var(--mut);font-size:15px}
+.tabs{display:flex;gap:4px;padding:0 10px 6px;flex:none}
+.tabs button{flex:1;height:40px;border:0;border-radius:10px;background:var(--bg2);font-weight:600}
+.tabs button.on{background:var(--forest);color:#fff}
+.pane{overflow:auto;padding:4px 12px 12px;flex:1}
+#acts{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);flex:none}
+.btn{height:46px;border:0;border-radius:12px;padding:0 14px;font-weight:600;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;white-space:nowrap}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.sm{height:38px;font-size:14px;flex:none;padding:0 12px}
+.card{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;width:100%;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.card.on{border-color:var(--acc);background:var(--bg2)}
+.chip{grid-row:span 2;border-radius:5px;background:var(--c)}
+.ct b{font:700 19px/1.1 "Barlow Condensed";display:block}
+.ct small,.cn small{color:var(--mut);font-size:13px}
+.cn{text-align:right}.cn b{font:700 19px/1.1 "Barlow Condensed";display:block;white-space:nowrap}
+.cm{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:var(--mut)}
+.lv{font-weight:700}.lv1{color:var(--ok)}.lv2{color:var(--mid)}.lv3{color:var(--bad)}.lv4{color:#9c1c1c}
+.warn{color:var(--bad);font-weight:600}
+.note{font-size:14px;color:var(--mut);margin:6px 2px 10px}
+.note.alert{color:var(--bad);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.stats div{background:var(--bg2);border-radius:10px;padding:8px}
+.stats b{font:700 20px/1.1 "Barlow Condensed";display:block;white-space:nowrap}
+.stats small{color:var(--mut);font-size:13px}
+.sbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0}
+.sbar i{display:block;height:100%}
+.leg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:14px;margin-bottom:10px}
+.leg span{display:flex;align-items:center;gap:6px}.leg em{font-style:normal;margin-left:auto;color:var(--mut);white-space:nowrap}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+h3{font:700 17px/1.2 "Barlow Condensed";margin:14px 2px 6px;letter-spacing:.2px}
+.fig{position:relative;height:120px;background:var(--bg2);border-radius:10px;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.sec{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--bg2);margin-bottom:6px;cursor:pointer;width:100%;border:0;text-align:left}
+.sec .tri{flex:none;width:22px;height:22px;color:var(--bad)}
+.sec b{display:block}.sec small{color:var(--mut)}
+.mine{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mine div{flex:1}.mine small{color:var(--mut);display:block}
+.empty{color:var(--mut);padding:10px 2px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#navb{position:fixed;z-index:1001;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 12px;background:#16261d;color:#fff;box-shadow:var(--sh);border-radius:0 0 16px 16px}
+#navb.off{background:var(--bad)}
+body.nav .leaflet-control-container,body.nav #sheet{display:none!important}
+#navb .row{flex-wrap:wrap}
+#navb .btn{height:44px;padding:0 12px;font-size:15px;flex:1 1 auto}
+#navb .ic{width:44px;height:44px;flex:none}
+body.rot #map{inset:auto;left:50%;top:50%;width:var(--dg);height:var(--dg);transform:translate(-50%,-50%) rotate(var(--rot,0deg));transition:transform .7s ease-out;will-change:transform}
+.arw{width:44px;height:44px;transition:transform .7s ease-out;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.arw svg{width:100%;height:100%}
+#navb .ic{background:rgba(255,255,255,.16);color:#fff;font:700 24px Barlow}
+#navb .sp{font:700 18px "Barlow Condensed";margin-left:auto;white-space:nowrap}
+#nvAttr{display:block;font-size:11px;opacity:.6;margin-top:6px}
+#recb{position:fixed;z-index:1003;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);height:58px;min-width:58px;padding:0 16px;border:0;border-radius:29px;background:#fff;color:#15201a;box-shadow:var(--sh);display:none;align-items:center;gap:8px;font:700 16px Barlow}
+body.nav #recb{display:flex}
+#recb i{width:20px;height:20px;border-radius:50%;background:#d9302c;flex:none}
+#recb.on{background:#d9302c;color:#fff}
+#recb.on i{background:#fff;border-radius:4px;width:16px;height:16px;animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.35}}
+.dlg{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+.dlg .box{background:var(--bg);border-radius:16px;padding:16px;width:min(440px,100%)}
+#camb{position:fixed;z-index:1002;left:50%;transform:translateX(-50%);bottom:calc(var(--sheeth) + 14px);background:#c92a2a;color:#fff;font:700 18px/1.2 Barlow;padding:10px 16px;border-radius:14px;box-shadow:var(--sh);max-width:calc(100vw - 24px);text-align:center}
+#turn{position:fixed;z-index:1002;top:calc(var(--toph) + 10px);left:12px;width:122px;padding:10px 8px 10px;border-radius:18px;background:#16261d;color:#fff;text-align:center;box-shadow:var(--sh);transition:background .3s}
+#turn.r{left:auto;right:12px}
+#turn.near{background:var(--acc)}
+#turn svg{width:72px;height:72px;display:block;margin:0 auto}
+#turn b{display:block;font:700 30px/1 "Barlow Condensed";margin-top:2px;white-space:nowrap}
+#turn small{display:block;font-size:13px;line-height:1.2;margin-top:3px;opacity:.9}
+#navb .big{font:700 30px/1 "Barlow Condensed"}
+#navb .nx{font-size:16px;margin-top:4px}
+#navb .row{margin-top:8px}
+#navb .btn{background:rgba(255,255,255,.16);color:#fff}
+#modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+#modal .box{background:var(--bg);border-radius:16px;padding:16px;width:min(460px,100%);max-height:90vh;overflow:auto}
+#modal label{display:block;font-weight:600;margin:12px 0 4px}
+#modal input[type=text],#modal input[type=number],#modal input[type=password]{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg2);font-size:16px}
+#modal p{font-size:14px;color:var(--mut);margin:4px 0}
+#modal a{color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin-top:12px}
+.chk input{width:22px;height:22px}
+#toast{position:fixed;z-index:3000;left:50%;top:calc(var(--toph) + 8px);transform:translateX(-50%);background:#15201a;color:#fff;padding:10px 14px;border-radius:12px;font-size:15px;max-width:min(92vw,460px);box-shadow:var(--sh);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.pm{display:grid;gap:4px;min-width:200px}
+.pm button,.pm a{display:block;text-align:left;border:0;background:#f1f4f2;color:#15201a;border-radius:8px;padding:10px 12px;font:600 15px Barlow;text-decoration:none}
+.pm b{font-size:15px}
+.pm2{grid-template-columns:1fr 1fr;min-width:220px;max-width:240px}.pm2 button,.pm2 a{padding:8px 10px;font-size:14px;text-align:center}.pm small{color:#5a6a61}
+.rhit{cursor:grab}
+.leaflet-popup-content{margin:12px;font:15px/1.4 Barlow}
+.wp{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:grid;place-items:center;color:#fff;font:700 14px Barlow}
+.wp.a{background:var(--ok)}.wp.b{background:var(--bad)}.wp.v{background:#1c3d2c;width:24px;height:24px;font-size:12px}
+.wi{width:26px;height:26px;color:#fff}
+.me{width:20px;height:20px;border-radius:50%;background:#1971c2;border:3px solid #fff;box-shadow:0 0 0 6px rgba(25,113,194,.25)}
+.camic{width:24px;height:24px;border-radius:7px;background:#c92a2a;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}.camic svg{width:15px;height:15px}
+.fu{width:22px;height:22px;border-radius:6px;background:#1c3d2c;color:#fff;display:grid;place-items:center;font:700 12px Barlow;border:2px solid #fff}
+@media (min-width:900px){
+#top{left:12px;right:auto;width:400px;top:12px;border-radius:16px;padding-top:10px}
+#sheet{left:12px;right:auto;width:400px;bottom:12px;border-radius:16px;max-height:calc(100vh - var(--toph) - 36px)!important}
+#handle{display:none}
+#navb{left:12px;right:auto;width:400px;top:12px;border-radius:16px}
+.leaflet-top{top:0}.leaflet-bottom{bottom:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Žemėlapis"></div>
+<div id="bar"><i></i></div>
+
+<header id="top">
+  <div class="row">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#e8590c" stroke-width="2.2" stroke-linecap="round"><path d="M4 20c3-4 1-8 5-10s6 2 11-6"/><circle cx="4" cy="20" r="1.6" fill="#e8590c"/><circle cx="20" cy="4" r="1.6" fill="#e8590c"/></svg>Žvyrkelis</div>
+    <button class="ic" id="bUndo" title="Atšaukti paskutinį pakeitimą" aria-label="Atšaukti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="ic" id="bClear" title="Išvalyti maršrutą" aria-label="Išvalyti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    <button class="ic" id="bSet" title="Nustatymai" aria-label="Nustatymai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="fields">
+    <div class="f"><span class="dot a">A</span><input id="qA" placeholder="Iš kur? (pvz. Priekulė)" autocomplete="off" enterkeyhint="search"><button class="ic" id="bLoc" title="Mano vieta kaip pradžia" aria-label="Mano vieta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+    <div class="f"><span class="dot b">B</span><input id="qB" placeholder="Į kur? (pvz. Šilutė)" autocomplete="off" enterkeyhint="search"><button class="ic" id="bSwap" title="Sukeisti pradžią ir tikslą" aria-label="Sukeisti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
+    <ul id="sug" hidden></ul>
+  </div>
+</header>
+
+<div id="turn" hidden aria-live="polite"><svg viewBox="0 0 60 60" id="tSvg"></svg><b id="tDist"></b><small id="tTxt"></small></div>
+<div id="camb" hidden role="status"></div>
+<button id="recb" aria-label="Įrašyti maršrutą"><i></i><span id="recTxt">Įrašyti</span></button>
+<div id="recdlg" class="dlg" hidden><div class="box" role="dialog" aria-label="Išsaugoti įrašą">
+ <b style="font:700 22px 'Barlow Condensed'">Išsaugoti įrašytą maršrutą?</b>
+ <p id="recInfo" style="margin:6px 0 10px;color:var(--mut)"></p>
+ <label for="recName" style="font-weight:600">Pavadinimas</label>
+ <input type="text" id="recName" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg2);font-size:16px;margin-top:4px">
+ <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-act="recSave">Išsaugoti GPX</button><button class="btn" data-act="recShare">Dalintis</button></div>
+ <div class="row" style="margin-top:6px"><button class="btn" data-act="recDrop" style="color:var(--bad)">Neišsaugoti</button></div>
+</div></div>
+<div id="navb" hidden>
+  <div class="row" style="margin:0"><div class="big" id="nvMain">–</div><span class="sp" id="nvSpd"></span></div>
+  <div class="nx" id="nvNext"></div>
+  <div class="row">
+    <button class="btn" id="nvRe" hidden>Perskaičiuoti nuo čia</button>
+    <button class="btn" id="nvMode">Šiaurė</button>
+    <button class="btn" id="nvFollow" hidden>Centruoti</button>
+    <button class="ic" id="nvZo" aria-label="Tolinti">−</button>
+    <button class="ic" id="nvZi" aria-label="Artinti">+</button>
+    <button class="btn" id="nvStop">Baigti</button>
+  </div>
+  <small id="nvAttr"></small>
+</div>
+
+<section id="sheet" data-s="mid">
+  <button id="handle" aria-label="Išskleisti / suskleisti skydelį"><span></span></button>
+  <div id="sumline">Įvesk pradžią ir tikslą arba ilgai paspausk žemėlapį.</div>
+  <nav class="tabs">
+    <button data-tab="alt" class="on">Variantai</button>
+    <button data-tab="det">Detalės</button>
+    <button data-tab="my">Mano</button>
+  </nav>
+  <div class="pane" id="p-alt"></div>
+  <div class="pane" id="p-det" hidden></div>
+  <div class="pane" id="p-my" hidden></div>
+  <div id="acts" hidden>
+    <button class="btn" data-act="gpx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>GPX</button>
+    <button class="btn" data-act="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Dalintis</button>
+    <button class="btn pri" data-act="nav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 21l8-4 8 4z"/></svg>Važiuoti</button>
+  </div>
+</section>
+
+<div id="modal" hidden>
+  <div class="box" role="dialog" aria-label="Nustatymai">
+    <div class="row"><b style="flex:1;font:700 22px 'Barlow Condensed'">Nustatymai</b><button class="ic" data-act="closeSet" aria-label="Uždaryti">✕</button></div>
+    <label for="sKey">Google Maps API raktas</label>
+    <input type="password" id="sKey" placeholder="AIza…" autocomplete="off">
+    <p>Google žemėlapiams (kelių, palydovo, hibridiniam, reljefo) reikia nemokamo rakto su įjungta <b>Map Tiles API</b>: <a href="https://console.cloud.google.com/google/maps-apis/api-list" target="_blank" rel="noopener">Google Cloud konsolė</a>. Raktas saugomas tik šiame įrenginyje. Be rakto veikia OSM, topo ir Esri palydovo žemėlapiai.</p>
+    <label for="sFuel">Kuro rezervas, km</label>
+    <input type="number" id="sFuel" min="50" max="1000" step="10">
+    <label for="sNogo">Vengiamos zonos spindulys, m</label>
+    <input type="number" id="sNogo" min="30" max="2000" step="10">
+    <label class="chk"><input type="checkbox" id="sRain"> Įvertinti pastarųjų dienų lietų (klampūs ruožai)</label>
+    <label for="sNav">Navigacijos pradžioje</label>
+    <select id="sNav" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg2);font-size:16px"><option value="head">Važiavimo kryptis į viršų</option><option value="north">Šiaurė į viršų</option></select>
+    <label class="chk"><input type="checkbox" id="sCam"> Rodyti greičio kameras ir vidutinio greičio ruožus</label>
+    <div class="row" style="margin-top:16px"><button class="btn pri" data-act="saveSet">Išsaugoti</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fImp" accept=".gpx,application/gpx+xml,application/octet-stream" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+'use strict';
+/* ---------- pagalbinės ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('zv_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('zv_'+k,JSON.stringify(v))}catch(e){}}};
+const nf=(n,d=1)=>Number(n).toLocaleString('lt-LT',{maximumFractionDigits:d,minimumFractionDigits:d});
+const km=m=>nf(m/1000,m<10000?1:0)+' km';
+const hm=h=>{const t=Math.round(h*60);return t<60?t+' min':Math.floor(t/60)+' val '+String(t%60).padStart(2,'0')+' min'};
+const toR=Math.PI/180;
+function hav(a,b){const dLa=(b[1]-a[1])*toR,dLo=(b[0]-a[0])*toR,h=Math.sin(dLa/2)**2+Math.cos(a[1]*toR)*Math.cos(b[1]*toR)*Math.sin(dLo/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+const llDist=(a,b)=>hav([a.lng,a.lat],[b.lng,b.lat]);
+const translit=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+let toastT;
+function toast(t,ms=3500){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),ms)}
+function busy(on){$('#bar').classList.toggle('on',!!on)}
+const TRI='<svg class="tri" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z"/></svg>';
+
+/* ---------- nustatymai ir būsena ---------- */
+const settings=Object.assign({gkey:'',fuel:250,nogoR:200,rain:true,cams:true,navStart:'head'},LS.get('settings',{}));
+const S={rw:{},wps:[null,null],nogos:[],routes:[],sel:null,env:{rain3:null,sunset:null,wet:[],fuel:[],bbox:null},hist:[],nav:null};
+
+/* ---------- sunkumo lygiai (BRouter profilio svoriai: mažesnis = labiau mėgstamas) ---------- */
+const LEVELS=[
+ {id:1,name:'Lengvas',desc:'Geri žvyrkeliai, mažai rizikos',color:'#2f9e44',
+  w:{PMAJ:3,PMIN:2,UR:1.3,G1:1.1,G:1,S:3,S4:6,H:20,UNK:4,SMB:2,SMVB:6,SMH:10000,FORD:10000,GATE:3000}},
+ {id:2,name:'Vidutinis',desc:'Žvyrkeliai ir miško keliukai',color:'#e67700',
+  w:{PMAJ:5,PMIN:3,UR:1.6,G1:1.15,G:1,S:1.25,S4:1.8,H:5,UNK:1.7,SMB:1.2,SMVB:2,SMH:5,FORD:6,GATE:800}},
+ {id:3,name:'Sunkus',desc:'Daugiausia miško, mažiausiai asfalto',color:'#d9302c',
+  w:{PMAJ:8,PMIN:5,UR:2.2,G1:1.5,G:1.2,S:1,S4:1,H:1.4,UNK:1.05,SMB:1,SMVB:1.1,SMH:1.6,FORD:1.6,GATE:300}}
+];
+const LV=id=>LEVELS.find(l=>l.id===id);
+
+/* ---------- BRouter ---------- */
+const BR='https://brouter.de/brouter';
+const GRP={
+ paved:['asphalt','concrete','paved','paving_stones','sett','cobblestone','concrete:plates','concrete:lanes','chipseal','metal','unhewn_cobblestone'],
+ gravel:['compacted','fine_gravel','gravel','pebblestone','unpaved'],
+ soft:['ground','dirt','earth','grass','grass_paver','soil'],
+ hard:['sand','mud','clay','rock','stone'],
+ major:['motorway','motorway_link','trunk','trunk_link','primary','primary_link','secondary','secondary_link'],
+ tert:['tertiary','tertiary_link'],
+ road:['unclassified','residential','service','living_street','road'],
+ track:['track'],path:['path','bridleway','cycleway'],
+ expl:['yes','permissive','designated'],mvno:['no','private','agricultural','forestry'],vno:['no','private'],
+ g1:['grade1'],g2:['grade2'],g3:['grade3'],g4:['grade4'],g5:['grade5'],
+ smb:['bad'],smvb:['very_bad'],smh:['horrible','very_horrible','impassable'],
+ ford:['yes','stepping_stones'],ow:['yes','true','1'],owr:['-1'],rb:['roundabout'],yes:['yes'],
+ block:['bollard','block','cycle_barrier','stile','kissing_gate','turnstile','jersey_barrier','log'],
+ gate:['gate','lift_gate','swing_gate','chain']
+};
+const PST=LS.get('pst',null)||{rm:[],off:[],rmv:[]};
+const pst={rm:new Set(PST.rm),off:new Set(PST.off),rmv:new Set(PST.rmv)};
+const savePst=()=>LS.set('pst',{rm:[...pst.rm],off:[...pst.off],rmv:[...pst.rmv]});
+/* atsarginis (supaprastintas) profilis, jei serveris nepriima pilno */
+const SAFE={paved:['asphalt','concrete','paved','paving_stones','sett','cobblestone'],soft:['ground','dirt','earth','grass'],hard:['sand','mud'],mvno:['no','private'],block:['bollard','block'],gate:['gate','lift_gate'],smb:[],smvb:[],smh:[],ford:[],path:[],road:['unclassified','residential','service','living_street']};
+let safeMode=false;
+function cnd(k,g){if(pst.off.has(k))return 'false';const src=(safeMode&&SAFE[g])?SAFE[g]:GRP[g];const l=src.filter(v=>!pst.rm.has(k+'='+v)&&!pst.rmv.has(v));return l.length?k+'='+l.join('|'):'false'}
+const OR=(...a)=>a.reduce((x,y)=>`or ${x} ${y}`);
+function profileText(L){
+ const w=L.w,c=cnd;
+ return `---context:global
+assign validForCars = true
+assign processUnusedTags = true
+assign turnInstructionMode = 1
+assign downhillcost = 0
+assign downhillcutoff = 0
+assign uphillcost = 0
+assign uphillcutoff = 0
+
+---context:way
+assign turncost = 40
+assign initialcost = 0
+assign explicitok = ${OR(c('motorcycle','expl'),c('motor_vehicle','expl'))}
+assign mvforbidden = switch explicitok false ${OR(c('motorcycle','vno'),c('motor_vehicle','mvno'),c('vehicle','vno'),c('access','mvno'))}
+assign hwok = ${OR(c('highway','major'),c('highway','tert'),c('highway','road'),c('highway','track'),`and ${c('highway','path')} explicitok`)}
+assign istrack = ${OR(c('highway','track'),c('highway','path'))}
+assign isoneway = ${OR(c('oneway','ow'),c('junction','rb'))}
+assign onewaybad = switch ${c('reversedirection','yes')} isoneway ${c('oneway','owr')}
+assign base = switch ${c('surface','paved')} switch ${c('highway','major')} ${w.PMAJ} ${w.PMIN}
+  switch ${c('surface','gravel')} ${w.G}
+  switch ${c('surface','soft')} ${w.S}
+  switch ${c('surface','hard')} ${w.H}
+  switch istrack
+    switch ${c('tracktype','g1')} ${w.G1}
+    switch ${c('tracktype','g2')} ${w.G}
+    switch ${c('tracktype','g3')} ${w.S}
+    switch ${c('tracktype','g4')} ${w.S4}
+    switch ${c('tracktype','g5')} ${w.H}
+    ${w.UNK}
+  switch ${c('highway','major')} ${w.PMAJ}
+  switch ${c('highway','tert')} ${w.PMIN}
+  ${w.UR}
+assign smoothmult = switch ${c('smoothness','smh')} ${w.SMH} switch ${c('smoothness','smvb')} ${w.SMVB} switch ${c('smoothness','smb')} ${w.SMB} 1
+assign fordmult = switch ${c('ford','ford')} ${w.FORD} 1
+assign costfactor = switch hwok switch mvforbidden 10000 switch onewaybad 10000 multiply base multiply smoothmult fordmult 10000
+
+---context:node
+assign initialcost = switch ${c('barrier','block')} 1000000 switch ${c('barrier','gate')} ${w.GATE} 0
+`;
+}
+/* jei serveris nežino kurios nors žymos reikšmės – ją pašaliname ir bandome dar kartą */
+function tune(e){
+ let ch=false;
+ for(const m of e.matchAll(/([a-z_:]+)\s*=\s*([a-z0-9_:\-]+)/gi)){const p=m[1].toLowerCase()+'='+m[2].toLowerCase();if(!pst.rm.has(p)){pst.rm.add(p);ch=true}}
+ if(!ch){const m=e.match(/name\W{1,4}([a-z_:]+)/i);if(m&&!pst.off.has(m[1])){pst.off.add(m[1]);ch=true}}
+ if(!ch){const m=e.match(/value\W{1,4}([a-z0-9_:\-]+)/i);if(m&&!pst.rmv.has(m[1])){pst.rmv.add(m[1]);ch=true}}
+ if(ch)savePst();
+ return ch;
+}
+const PID={};
+async function uploadProfile(L){
+ for(let k=0;k<14;k++){
+  let j;
+  try{const r=await fetch(BR+'/profile',{method:'POST',body:profileText(L)});const t=await r.text();try{j=JSON.parse(t)}catch(e){j={error:t||('HTTP '+r.status)}}}
+  catch(e){throw new Error('Nepavyko pasiekti maršrutų serverio (brouter.de). Patikrink internetą.')}
+  if(j.profileid)return j.profileid;
+  if(!tune(String(j.error||'')))throw new Error('Profilio klaida: '+String(j.error||'').slice(0,160));
+ }
+ throw new Error('Nepavyko paruošti maršruto profilio');
+}
+async function getPid(L,force){
+ const c=PID[L.id];
+ if(!force&&c&&Date.now()-c.t<45*60e3)return c.id;
+ const id=await uploadProfile(L);PID[L.id]={id,t:Date.now()};return id;
+}
+async function brRoute(L,wps,nogos,alt){
+ const ll=wps.map(p=>p.lng.toFixed(6)+','+p.lat.toFixed(6)).join('|');
+ const go=async pid=>{
+  let u=`${BR}?lonlats=${ll}&profile=${pid}&alternativeidx=${alt}&format=geojson`;
+  if(nogos.length)u+='&nogos='+nogos.map(n=>`${n.lng.toFixed(6)},${n.lat.toFixed(6)},${Math.round(n.r)}`).join('|');
+  let r;try{r=await fetch(u)}catch(e){throw new Error('Nepavyko pasiekti maršrutų serverio. Patikrink internetą.')}
+  const t=await r.text();
+  if(!r.ok||t.trim()[0]!=='{'){const err=new Error(t.trim().slice(0,220)||('serveris grąžino klaidą HTTP '+r.status));err.empty=!t.trim();err.status=r.status;throw err}
+  return JSON.parse(t);
+ };
+ let last;
+ for(let k=0;k<6;k++){
+  try{return await go(await getPid(L,k>0))}
+  catch(e){
+   last=e;
+   const msg=e.message||'';
+   if(/target island|not mapped|no track found|position not mapped|kelio|islands?/i.test(msg))throw new Error('Netoli pažymėto taško nerasta kelio, kuriuo leidžiama važiuoti motociklu. Perkelk tašką arčiau kelio.');
+   if(/datafile|rd5/i.test(msg))throw new Error('Šiai vietovei serveryje nėra žemėlapio duomenų.');
+   if(tune(msg))continue;
+   if(!safeMode&&(e.empty||e.status>=500)){safeMode=true;for(const id in PID)delete PID[id];continue}
+   if(/profile|custom|not found/i.test(msg)&&k<2)continue;
+   break;
+  }
+ }
+ throw new Error('Maršruto apskaičiuoti nepavyko: '+(last&&last.message||'nežinoma klaida'));
+}
+
+/* ---------- dangos klasifikacija ---------- */
+const SURF={paved:new Set(GRP.paved),gravel:new Set(GRP.gravel),soft:new Set(GRP.soft),hard:new Set(GRP.hard)};
+const SURF_LT={sand:'Smėlis',mud:'Purvas',clay:'Molis',rock:'Akmenuota',stone:'Akmenuota'};
+const MAJOR=/^(motorway|trunk|primary|secondary|tertiary)(_link)?$/;
+const CLS={
+ paved:{n:'Asfaltas / kieta danga',c:'#6b7280',d:0,v:70},
+ road:{n:'Kelias, danga nepažymėta',c:'#a3a9b3',d:.6,v:55},
+ gravel:{n:'Žvyrkelis',c:'#f08c00',d:.8,v:50},
+ soft:{n:'Gruntas / miško keliukas',c:'#8b5a2b',d:1.6,v:32},
+ unknown:{n:'Nežinoma danga (miške)',c:'#9c36b5',d:2.2,v:28},
+ hard:{n:'Smėlis / purvas / akmenys',c:'#d9302c',d:3.2,v:15}
+};
+const CLS_ORDER=['paved','road','gravel','soft','unknown','hard'];
+function parseTags(s){const o={};if(!s)return o;for(const x of String(s).trim().split(/\s+/)){const i=x.indexOf('=');if(i>0)o[x.slice(0,i)]=x.slice(i+1)}return o}
+function classify(w){
+ const s=w.surface,hw=w.highway||'',tt=w.tracktype||'',r=[];let cls,add=0;
+ const track=/^(track|path|bridleway|cycleway)$/.test(hw);
+ if(s){
+  cls=SURF.paved.has(s)?'paved':SURF.gravel.has(s)?'gravel':SURF.soft.has(s)?'soft':SURF.hard.has(s)?'hard':'soft';
+  if(cls==='hard')r.push(SURF_LT[s]||'Sunki danga');
+ }else if(track){
+  cls=(tt==='grade1'||tt==='grade2')?'gravel':(tt==='grade3'||tt==='grade4')?'soft':tt==='grade5'?'hard':'unknown';
+  if(cls==='unknown')r.push('Nežinoma danga');
+ }else cls=MAJOR.test(hw)?'paved':'road';
+ if(tt==='grade4'){r.push('Prastas miško kelias (4 kl.)');add+=.6}
+ if(tt==='grade5'){r.push('Labai prastas kelias (5 kl.)');add+=1}
+ const sm=w.smoothness;
+ if(sm==='bad'){r.push('Prasta kelio būklė');add+=.6}
+ else if(sm==='very_bad'){r.push('Labai prasta būklė');add+=1.2}
+ else if(sm==='horrible'||sm==='very_horrible'||sm==='impassable'){r.push('Vos pravažiuojama');add+=2}
+ if(w.ford==='yes'||w.ford==='stepping_stones'){r.push('Brasta');add+=2.5}
+ if(hw==='path'||hw==='bridleway'||hw==='cycleway'){r.push('Takas – patikrink, ar leidžiama važiuoti');add+=.8}
+ return {cls,r,add};
+}
+
+/* ---------- posūkių radimas ---------- */
+function brg(a,b){const l1=a[1]*toR,l2=b[1]*toR,dl=(b[0]-a[0])*toR;return (Math.atan2(Math.sin(dl)*Math.cos(l2),Math.cos(l1)*Math.sin(l2)-Math.sin(l1)*Math.cos(l2)*Math.cos(dl))/toR+360)%360}
+function findTurns(co,cum,segs){
+ const n=co.length,tot=cum[n-1],cand=[];
+ const bnd=new Set();for(let i=1;i<segs.length;i++)if(segs[i].row!==segs[i-1].row)bnd.add(i);
+ let j=0,k=0;
+ for(let i=1;i<n-1;i++){
+  if(cum[i]<20||tot-cum[i]<20)continue;
+  while(j<i&&cum[i]-cum[j+1]>=25)j++;
+  if(k<i)k=i;while(k<n-1&&cum[k]-cum[i]<25)k++;
+  if(cum[i]-cum[j]<8||cum[k]-cum[i]<8)continue;
+  const d=((brg(co[i],co[k])-brg(co[j],co[i])+540)%360)-180,a=Math.abs(d);
+  const atJ=bnd.has(i)||bnd.has(i-1)||bnd.has(i+1);
+  if(a>=(atJ?35:65))cand.push({i,at:cum[i],ang:d,j:atJ});
+ }
+ const out=[];
+ for(const c of cand){const p=out[out.length-1];if(p&&c.at-p.at<45){if(Math.abs(c.ang)>Math.abs(p.ang))out[out.length-1]=c}else out.push(c)}
+ return out;
+}
+
+/* ---------- maršruto analizė ---------- */
+function analyze(gj,L,alt){
+ const f=gj.features&&gj.features[0];if(!f)throw new Error('Tuščias atsakymas');
+ const co=f.geometry.coordinates,msgs=f.properties.messages||[];
+ const H=msgs[0]||[],iD=H.indexOf('Distance'),iW=H.indexOf('WayTags'),iN=H.indexOf('NodeTags');
+ const rows=msgs.slice(1).map(r=>({d:+r[iD]||0,w:parseTags(r[iW]),n:parseTags(r[iN])}));
+ const cum=[0];for(let i=1;i<co.length;i++)cum.push(cum[i-1]+hav(co[i-1],co[i]));
+ const total=cum[cum.length-1]||1;
+ const rt=rows.reduce((a,r)=>a+r.d,0)||total,sc=total/rt;
+ let acc=0;for(const r of rows){r.s=acc;acc+=r.d*sc;r.e=acc;r.k=classify(r.w)}
+ const segs=[];let ri=0;
+ for(let i=0;i<co.length-1;i++){
+  const mid=(cum[i]+cum[i+1])/2;
+  while(ri<rows.length-1&&rows[ri].e<mid)ri++;
+  const k=rows[ri]?rows[ri].k:{cls:'road',r:[],add:0};
+  segs.push({i,row:ri,len:cum[i+1]-cum[i],cls:k.cls,r0:k.r,add:k.add,wl:undefined});
+ }
+ const gates=[];
+ for(const r of rows){const b=r.n.barrier;if(b&&GRP.gate.includes(b)){let j=cum.findIndex(c=>c>=r.e-1);if(j<0)j=co.length-1;gates.push({j,at:cum[j]})}}
+ let up=0,last=co[0]&&co[0][2];
+ for(const p of co){if(p[2]==null)continue;if(last==null)last=p[2];const d=p[2]-last;if(Math.abs(d)>=3){if(d>0)up+=d;last=p[2]}}
+ return {key:L.id+'-'+alt,L,alt,co,cum,total,segs,gates,up,turns:findTurns(co,cum,segs)};
+}
+function inWet(lat,lng){
+ for(const p of S.env.wet){const b=p.bb;if(lat<b[0]||lat>b[2]||lng<b[1]||lng>b[3])continue;
+  let ins=false;const g=p.ring;for(let i=0,j=g.length-1;i<g.length;j=i++){const yi=g[i][0],xi=g[i][1],yj=g[j][0],xj=g[j][1];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}
+  if(ins)return p.label}
+ return '';
+}
+function finalize(R){
+ const rain=S.env.rain3,wet=settings.rain&&rain!=null&&rain>=8,soaked=settings.rain&&rain!=null&&rain>=15;
+ let dsum=0,time=0,flagLen=0;const by={};
+ for(const s of R.segs){
+  if(s.wl===undefined&&S.env.wetReady){const a=R.co[s.i],b=R.co[s.i+1];s.wl=inWet((a[1]+b[1])/2,(a[0]+b[0])/2)}
+  const r=[...s.r0];let d=CLS[s.cls].d+s.add;
+  if(s.wl){r.push(s.wl);d+=1.5}
+  if(wet&&(s.cls==='soft'||s.cls==='unknown'||s.cls==='hard'))d+=.6;
+  if(soaked&&s.cls==='soft'&&!r.length)r.push('Po lietaus gali būti klampu');
+  s.r=r;s.d=d;s.f=r.length>0;
+  dsum+=d*s.len;by[s.cls]=(by[s.cls]||0)+s.len;
+  time+=s.len/1000/(CLS[s.cls].v*(s.f?.6:1));
+  if(s.f)flagLen+=s.len;
+ }
+ for(const g of R.gates){const s=R.segs[Math.max(0,g.j-1)];if(s&&!s.r.includes('Vartai / užtvaras – gali būti uždaryta')){s.r.push('Vartai / užtvaras – gali būti uždaryta');s.f=true}}
+ const secs=[];let cur=null;
+ for(const s of R.segs){
+  const at=R.cum[s.i];
+  if(s.f){if(cur&&at-cur.end<80){cur.end=R.cum[s.i+1];cur.j=s.i+1;s.r.forEach(x=>cur.rs.add(x))}else{cur={i:s.i,j:s.i+1,start:at,end:R.cum[s.i+1],rs:new Set(s.r)};secs.push(cur)}}
+ }
+ const parts=[];let p=null;
+ for(const s of R.segs){
+  if(!p||p.cls!==s.cls||p.f!==s.f){p={cls:s.cls,f:s.f,pts:[[R.co[s.i][1],R.co[s.i][0]]]};parts.push(p)}
+  p.pts.push([R.co[s.i+1][1],R.co[s.i+1][0]]);
+ }
+ const avg=dsum/R.total,score=Math.min(5,1+avg+Math.min(1,flagLen/R.total*2));
+ R.secs=secs;R.parts=parts;R.by=by;R.time=time;R.flagLen=flagLen;R.score=score;
+ R.unpaved=1-(by.paved||0)/R.total;
+ R.lvl=score<2.1?1:score<2.9?2:score<3.6?3:4;
+ return R;
+}
+const LVN=['','Lengvas','Vidutinis','Sunkus','Labai sunkus'];
+
+/* ---------- žemėlapis ---------- */
+const map=L.map('map',{zoomControl:false,preferCanvas:false}).setView([55.6,23.6],7);
+L.control.zoom({position:'topright'}).addTo(map);
+const base={
+ 'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:'anonymous',attribution:'© OpenStreetMap'}),
+ 'Topo (reljefas, takai)':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,subdomains:'abc',attribution:'© OpenTopoMap, © OSM'}),
+ 'Esri palydovas':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,crossOrigin:'anonymous',attribution:'© Esri'})
+};
+const lyr={wet:L.layerGroup().addTo(map),fuel:L.layerGroup().addTo(map),route:L.layerGroup().addTo(map),sec:L.layerGroup().addTo(map),nogo:L.layerGroup().addTo(map),wp:L.layerGroup().addTo(map),imp:L.layerGroup().addTo(map),me:L.layerGroup().addTo(map),cam:L.layerGroup().addTo(map),ncam:L.layerGroup().addTo(map)};
+const ctl=L.control.layers(base,{'Pelkės (OSM)':lyr.wet,'Degalinės':lyr.fuel,'Sudėtingi ruožai':lyr.sec,'Greičio kameros':lyr.cam},{position:'topright'}).addTo(map);
+let curBase=null;
+function setBase(name){const l=base[name]||base['OpenStreetMap'];if(curBase)map.removeLayer(curBase);l.addTo(map);curBase=l}
+map.on('baselayerchange',e=>{curBase=e.layer;LS.set('base',e.name)});
+async function googleLayers(){
+ if(!settings.gkey)return false;
+ const key=settings.gkey;
+ const mk=async body=>{const r=await fetch('https://tile.googleapis.com/v1/createSession?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({language:'lt-LT',region:'LT'},body))});const j=await r.json();if(!j.session)throw new Error((j.error&&j.error.message)||'Google sesija nepavyko');return j.session};
+ const tl=(s,mx)=>L.tileLayer(`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${s}&key=${encodeURIComponent(key)}`,{maxZoom:21,maxNativeZoom:mx,attribution:'Žemėlapio duomenys ©Google'});
+ try{
+  const [a,b,c,d]=await Promise.all([mk({mapType:'roadmap'}),mk({mapType:'satellite'}),mk({mapType:'satellite',layerTypes:['layerRoadmap']}),mk({mapType:'terrain',layerTypes:['layerRoadmap']})]);
+  const add={'Google keliai':tl(a,20),'Google palydovas':tl(b,20),'Google hibridinis':tl(c,20),'Google reljefas':tl(d,15)};
+  for(const n in add){if(base[n])ctl.removeLayer(base[n]);base[n]=add[n];ctl.addBaseLayer(add[n],n)}
+  return true;
+ }catch(e){toast('Google žemėlapiai neįsijungė: '+e.message,6000);return false}
+}
+
+/* ---------- maršruto taškai ---------- */
+/* kiekvienas variantas turi savo tarpinių taškų sąrašą (S.rw[raktas]); bendri – tik pradžia ir tikslas */
+const clone=o=>JSON.parse(JSON.stringify(o));
+const wpsFor=key=>(S.rw&&S.rw[key])||S.wps;
+const viewList=()=>cur()?wpsFor(S.sel):S.wps;
+function editList(){const R=cur();if(!R)return S.wps;S.rw=S.rw||{};if(!S.rw[R.key])S.rw[R.key]=clone(S.wps);return S.rw[R.key]}
+function snap(){return JSON.stringify({w:S.wps,n:S.nogos,rw:S.rw||{}})}
+function pushHist(){S.hist.push(snap());if(S.hist.length>40)S.hist.shift()}
+function undo(){const s=S.hist.pop();if(!s){toast('Nėra ką atšaukti');return}const o=JSON.parse(s);S.wps=o.w;S.nogos=o.n;S.rw=o.rw||{};drawPts();fillInputs();schedule()}
+const ends=()=>S.wps[0]&&S.wps[S.wps.length-1];
+function setPoint(which,ll,name){
+ pushHist();
+ const p={lat:+ll.lat,lng:+ll.lng,name:name||''};
+ const idx=which==='end'?S.wps.length-1:which;
+ S.wps[idx]=p;
+ for(const k in (S.rw||{})){const l=S.rw[k];l[idx===0?0:l.length-1]=p}
+ if(!name)revName(p);
+ drawPts();fillInputs();schedule();
+}
+function insertVia(ll){
+ if(!ends()){toast('Pirma pažymėk pradžią ir tikslą');return}
+ pushHist();
+ const W=editList(),p={lat:ll.lat,lng:ll.lng,name:''};let best=1,bc=Infinity;
+ for(let i=0;i<W.length-1;i++){const c=llDist(W[i],p)+llDist(p,W[i+1])-llDist(W[i],W[i+1]);if(c<bc){bc=c;best=i+1}}
+ W.splice(best,0,p);drawPts();if(cur())recomputeSel();else schedule();
+}
+function removeVia(i){const W0=viewList();if(i<=0||i>=W0.length-1)return;pushHist();editList().splice(i,1);drawPts();if(cur())recomputeSel();else schedule()}
+function addNogo(ll){pushHist();S.nogos.push({lat:ll.lat,lng:ll.lng,r:+settings.nogoR||200});drawPts();schedule()}
+function wpIcon(i,n){const c=i===0?'a':i===n-1?'b':'v';const t=i===0?'A':i===n-1?'B':String(i);return L.divIcon({className:'',html:`<div class="wp ${c}">${t}</div>`,iconSize:c==='v'?[24,24]:[30,30],iconAnchor:c==='v'?[12,12]:[15,15]})}
+function drawPts(){
+ lyr.wp.clearLayers();lyr.nogo.clearLayers();
+ const W=viewList(),n=W.length;
+ W.forEach((p,i)=>{
+  if(!p)return;
+  const m=L.marker([p.lat,p.lng],{draggable:!S.nav,icon:wpIcon(i,n),autoPan:true}).addTo(lyr.wp);
+  m.on('dragend',()=>{const ll=m.getLatLng();if(i===0||i===n-1){setPoint(i===0?0:'end',ll);return}pushHist();editList()[i]={lat:ll.lat,lng:ll.lng,name:''};drawPts();recomputeSel()});
+  const what=i===0?'Pradžia':i===n-1?'Tikslas':'Tarpinis taškas '+i;
+  m.bindPopup(`<div class="pm"><b>${what}</b><small>${esc(p.name||(p.lat.toFixed(5)+', '+p.lng.toFixed(5)))}</small><small>Tempk žymeklį, kad perkeltum.</small>${i>0&&i<n-1?`<button data-act="rmVia" data-i="${i}">Pašalinti tašką</button>`:''}${gLinks(p.lat,p.lng)}</div>`);
+ });
+ S.nogos.forEach((z,i)=>{
+  const c=L.circle([z.lat,z.lng],{radius:z.r,color:'#d9302c',weight:2,fillColor:'#d9302c',fillOpacity:.18,dashArray:'4 6',bubblingMouseEvents:false}).addTo(lyr.nogo);
+  c.bindPopup(`<div class="pm"><b>Vengiama zona</b><small>Spindulys ${z.r} m</small><button data-act="rmNogo" data-i="${i}">Pašalinti zoną</button></div>`);
+ });
+}
+function gLinks(lat,lng){
+ const ll=lat.toFixed(6)+','+lng.toFixed(6);
+ return `<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=17&basemap=satellite" target="_blank" rel="noopener">Google palydovas</a><a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}" target="_blank" rel="noopener">Google Street View</a>`;
+}
+function fillInputs(){
+ const a=S.wps[0],b=S.wps[S.wps.length-1];
+ if(document.activeElement!==$('#qA'))$('#qA').value=a?(a.name||a.lat.toFixed(5)+', '+a.lng.toFixed(5)):'';
+ if(document.activeElement!==$('#qB'))$('#qB').value=b?(b.name||b.lat.toFixed(5)+', '+b.lng.toFixed(5)):'';
+}
+async function revName(p){
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lng}&zoom=14&accept-language=lt`);const j=await r.json();const a=j.address||{};
+  p.name=a.village||a.town||a.city||a.hamlet||a.suburb||a.municipality||(j.display_name||'').split(',')[0]||'';fillInputs();drawPts();
+ }catch(e){}
+}
+
+/* žemėlapio bakstelėjimas – meniu */
+let popLL=null;
+map.on('contextmenu',e=>{
+ if(S.nav)return;
+ if(e.originalEvent&&e.originalEvent.preventDefault)e.originalEvent.preventDefault();
+ popLL=e.latlng;const has=ends(),ll=e.latlng.lat.toFixed(6)+','+e.latlng.lng.toFixed(6);
+ L.popup({closeButton:false,autoPanPaddingTopLeft:[10,140]}).setLatLng(e.latlng).setContent(`<div class="pm pm2">
+  <button data-act="mStart">Pradžia</button><button data-act="mEnd">Tikslas</button>
+  ${has?'<button data-act="mVia">Per čia</button>':''}<button data-act="mNogo">Vengti (${settings.nogoR} m)</button>
+  <a href="https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=17&basemap=satellite" target="_blank" rel="noopener">Palydovas</a><a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}" target="_blank" rel="noopener">Street View</a></div>`).openOn(map);
+});
+map.on('popupopen',e=>{
+ const el=e.popup.getElement();if(!el)return;
+ el.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();act(b.dataset.act,b);map.closePopup()}));
+});
+
+/* ---------- maršruto tempimas pirštu ---------- */
+let RD=null;
+function pointAtCum(R,t){t=Math.max(0,Math.min(R.total,t));let i=R.cum.findIndex(c=>c>=t);if(i<=0)return R.co[Math.max(0,i)];const a=R.co[i-1],b=R.co[i],f=(t-R.cum[i-1])/((R.cum[i]-R.cum[i-1])||1);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function routeDragStart(ev,R){
+ if(S.nav||RD||!ends())return;
+ if(ev.pointerType==='mouse'&&ev.button!==0)return;
+ ev.preventDefault();ev.stopPropagation();
+ const ll=map.mouseEventToLatLng(ev),m=nearLine(R,[ll.lng,ll.lat],0,R.co.length),at=R.cum[m.i]+m.t*(R.cum[m.i+1]-R.cum[m.i]);
+ /* kurioje vietoje tarp esamų taškų įterpti naują */
+ const W=viewList(),wc=W.map((p,i)=>i===0?0:i===W.length-1?R.total:(()=>{const q=nearLine(R,[p.lng,p.lat],0,R.co.length);return R.cum[q.i]+q.t*(R.cum[q.i+1]-R.cum[q.i])})());
+ let k=1;while(k<W.length-1&&wc[k]<=at)k++;
+ const a=pointAtCum(R,Math.max(wc[k-1],at-600)),b=pointAtCum(R,Math.min(wc[k],at+600));
+ map.dragging.disable();map.closePopup();
+ RD={k,id:ev.pointerId,x:ev.clientX,y:ev.clientY,moved:false,a:[a[1],a[0]],b:[b[1],b[0]],ll,band:null,ghost:null};
+ addEventListener('pointermove',routeDragMove);addEventListener('pointerup',routeDragEnd);addEventListener('pointercancel',routeDragCancel);addEventListener('pointerdown',routeDragSecond,true);
+}
+function routeDragMove(ev){
+ if(!RD||ev.pointerId!==RD.id)return;
+ if(!RD.moved&&Math.hypot(ev.clientX-RD.x,ev.clientY-RD.y)<8)return;
+ RD.moved=true;const ll=map.mouseEventToLatLng(ev);RD.ll=ll;
+ if(!RD.band){RD.band=L.polyline([RD.a,ll,RD.b],{color:'#e8590c',weight:4,dashArray:'8 8',interactive:false}).addTo(map);RD.ghost=L.marker(ll,{icon:wpIcon(1,3),interactive:false,zIndexOffset:3000}).addTo(map)}
+ else{RD.band.setLatLngs([RD.a,ll,RD.b]);RD.ghost.setLatLng(ll)}
+}
+function routeDragClean(){
+ removeEventListener('pointermove',routeDragMove);removeEventListener('pointerup',routeDragEnd);removeEventListener('pointercancel',routeDragCancel);removeEventListener('pointerdown',routeDragSecond,true);
+ if(RD){if(RD.band)map.removeLayer(RD.band);if(RD.ghost)map.removeLayer(RD.ghost)}
+ if(!S.nav||S.nav.mode!=='head')map.dragging.enable();
+}
+function routeDragEnd(ev){
+ if(!RD||ev.pointerId!==RD.id)return;
+ const d=RD;routeDragClean();RD=null;
+ if(!d.moved)return;
+ pushHist();editList().splice(d.k,0,{lat:d.ll.lat,lng:d.ll.lng,name:''});
+ drawPts();recomputeSel();
+}
+function routeDragCancel(){if(!RD)return;routeDragClean();RD=null}
+function routeDragSecond(ev){if(RD&&ev.pointerId!==RD.id)routeDragCancel()}
+
+/* ---------- skaičiavimas ---------- */
+let schT,seq=0;
+function schedule(){clearTimeout(schT);schT=setTimeout(computeAll,300)}
+async function recomputeSel(){
+ const R=cur();if(!R){schedule();return}
+ const key=R.key,my=seq,rs=(S.rseq=(S.rseq||0)+1);
+ busy(true);$('#sumline').textContent=`Perskaičiuojamas tik ${R.L.name.toLowerCase()} maršrutas…`;
+ try{
+  const x=finalize(analyze(await brRoute(R.L,wpsFor(key).filter(Boolean),S.nogos,R.alt),R.L,R.alt));
+  if(my!==seq||rs!==S.rseq)return;
+  const i=S.routes.findIndex(o=>o.key===key);if(i<0)return;
+  S.routes[i]=x;S.sel=key;render();drawEnv();enrich(my);
+ }catch(e){if(rs===S.rseq){toast('Nepavyko perskaičiuoti: '+e.message,5000);render()}}
+ finally{if(rs===S.rseq)busy(false)}
+}
+async function computeAll(){
+ if(!ends()){S.routes=[];S.sel=null;render();return}
+ const my=++seq,nog=S.nogos.slice();
+ busy(true);$('#sumline').textContent='Skaičiuojami 3 maršruto variantai…';
+ const res=[];
+ for(const [n,L] of LEVELS.entries()){
+  if(my!==seq)return;
+  $('#sumline').textContent=`Skaičiuojamas ${n+1} iš 3 variantų (${L.name.toLowerCase()})…`;
+  try{res.push({status:'fulfilled',value:analyze(await brRoute(L,wpsFor(L.id+'-0').filter(Boolean),nog,0),L,0)})}
+  catch(e){res.push({status:'rejected',reason:e})}
+ }
+ if(my!==seq)return;
+ busy(false);
+ const ok=[],err=[];
+ res.forEach(r=>r.status==='fulfilled'?ok.push(r.value):err.push(r.reason&&r.reason.message||String(r.reason)));
+ const prevLvl=S.sel?S.sel.split('-')[0]:'2';
+ S.routes=dedupe(ok);
+ S.err=ok.length?null:(err[0]||'Nepavyko apskaičiuoti');
+ S.routes.forEach(finalize);
+ const pick=S.routes.find(r=>r.key.split('-')[0]===prevLvl)||S.routes[0];
+ S.sel=pick?pick.key:null;
+ render(true);
+ if(S.routes.length)enrich(my);
+}
+function sampleAt(R,f){const t=R.total*f;let i=R.cum.findIndex(c=>c>=t);if(i<0)i=R.co.length-1;return R.co[i]}
+function dedupe(list){
+ const out=[];
+ for(const R of list){
+  const dup=out.find(o=>Math.abs(o.total-R.total)/R.total<.01&&[.25,.5,.75].every(f=>hav(sampleAt(o,f),sampleAt(R,f))<60));
+  if(dup){dup.also=(dup.also||[]).concat(R.L.name)}else out.push(R);
+ }
+ return out;
+}
+async function moreAlts(){
+ const R=cur();if(!R)return;
+ const wps=wpsFor(R.key).filter(Boolean),own=S.rw&&S.rw[R.key],my=seq;busy(true);toast('Ieškoma papildomų variantų…');
+ const res=await Promise.allSettled([1,2].map(a=>brRoute(R.L,wps,S.nogos,a).then(g=>analyze(g,R.L,a))));
+ busy(false);if(my!==seq)return;
+ let n=0;for(const r of res){if(r.status!=='fulfilled')continue;const x=finalize(r.value);if(!S.routes.some(o=>o.key===x.key)&&dedupe([...S.routes,x]).length>S.routes.length){S.routes.push(x);if(own)S.rw[x.key]=clone(own);n++}}
+ toast(n?`Rasta papildomų variantų: ${n}`:'Kitų skirtingų variantų nerasta');render();
+}
+async function enrich(my){
+ const all=S.routes;let s=90,w=180,n=-90,e=-180;
+ for(const R of all)for(const p of R.co){if(p[1]<s)s=p[1];if(p[1]>n)n=p[1];if(p[0]<w)w=p[0];if(p[0]>e)e=p[0]}
+ const pad=.01;s-=pad;w-=pad;n+=pad;e+=pad;
+ const mid=all[0].co[Math.floor(all[0].co.length/2)];
+ const tasks=[];
+ if(S.env.rain3==null||!S.env.wAt||hav(S.env.wAt,mid)>30000||Date.now()-S.env.wT>3*3600e3){
+  tasks.push(fetch(`https://api.open-meteo.com/v1/forecast?latitude=${mid[1].toFixed(3)}&longitude=${mid[0].toFixed(3)}&daily=precipitation_sum,sunset&past_days=3&forecast_days=1&timezone=auto`).then(r=>r.json()).then(j=>{
+   const p=(j.daily&&j.daily.precipitation_sum)||[];S.env.rain3=p.reduce((a,b)=>a+(+b||0),0);S.env.sunset=j.daily&&j.daily.sunset?j.daily.sunset[j.daily.sunset.length-1]:null;S.env.wAt=mid;S.env.wT=Date.now();
+  }).catch(()=>{}));
+ }
+ const bb=S.env.bbox;
+ if(!(bb&&s>=bb[0]&&w>=bb[1]&&n<=bb[2]&&e<=bb[3])){
+  if((n-s)*(e-w)>1.2){S.env.wet=[];S.env.fuel=[];S.env.wetReady=false;S.env.bigArea=true}
+  else{
+   const b=`${s.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)}`;
+   const q=`[out:json][timeout:40];(way["natural"="wetland"](${b});relation["natural"="wetland"](${b}););out geom;node["amenity"="fuel"](${b});out;`;
+   tasks.push(ovFetch(q).then(j=>{
+    parseOverpass(j);S.env.bbox=[s,w,n,e];S.env.wetReady=true;S.env.bigArea=false;
+   }).catch(()=>{S.env.ovErr=true}));
+  }
+ }
+ if(settings.cams)tasks.push(Promise.all(tasks.slice()).then(()=>loadCams(false,[s,w,n,e])));
+ if(!tasks.length){reFinal();return}
+ busy(true);await Promise.all(tasks);busy(false);
+ if(my!==seq)return;
+ reFinal();
+}
+function reFinal(){S.routes.forEach(R=>{R.segs.forEach(s=>{if(!S.env.wetReady)s.wl=undefined});finalize(R)});render();drawEnv()}
+const WL={bog:'Pelkė (aukštapelkė)',swamp:'Pelkėtas miškas',marsh:'Pelkė',wet_meadow:'Šlapia pieva',reedbed:'Nendrynas',fen:'Žemapelkė',saltmarsh:'Druskinga pelkė'};
+/* Overpass užklausa su atsarginiais serveriais */
+const OV=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function ovFetch(q){
+ let last;
+ for(const u of OV){try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){last=e}}
+ throw last||new Error('Overpass nepasiekiamas');
+}
+/* ---------- greičio kameros (OpenStreetMap, atnaujinama automatiškai) ---------- */
+const CAM_TTL=12*3600e3;
+async function loadCams(force,box){
+ if(!box){const R=S.nav?S.nav.R:cur();if(!R)return;let s=90,w=180,n=-90,e=-180;for(const o of (S.nav?[R]:S.routes))for(const p of o.co){if(p[1]<s)s=p[1];if(p[1]>n)n=p[1];if(p[0]<w)w=p[0];if(p[0]>e)e=p[0]}box=[s-.01,w-.01,n+.01,e+.01]}
+ const [s,w,n,e]=box,cb=S.env.camBox;
+ if(!force&&cb&&s>=cb[0]&&w>=cb[1]&&n<=cb[2]&&e<=cb[3]&&Date.now()-S.env.camT<CAM_TTL)return;
+ if((n-s)*(e-w)>25){S.env.camErr='Maršrutas per ilgas kamerų paieškai';return}
+ const b=`${s.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)}`;
+ const q=`[out:json][timeout:40];node["highway"="speed_camera"](${b});out;relation["type"="enforcement"]["enforcement"~"^(maxspeed|average_speed)$"](${b});out geom;`;
+ try{
+  const j=await ovFetch(q);
+  const cams=[],avg=[];const sp=t=>{const v=parseInt(t&&t.maxspeed,10);return isFinite(v)?v:null};
+  const near=(a,lat,lng)=>a.some(c=>hav([c.lng,c.lat],[lng,lat])<20);
+  for(const el of j.elements||[])if(el.type==='node')cams.push({lat:el.lat,lng:el.lon,max:sp(el.tags)});
+  for(const el of j.elements||[]){
+   if(el.type!=='relation'||!el.members)continue;
+   const t=el.tags||{},pts=role=>el.members.filter(m=>m.type==='node'&&m.role===role&&isFinite(m.lat)).map(m=>({lat:m.lat,lng:m.lon}));
+   if(t.enforcement==='maxspeed'){for(const d of pts('device'))if(!near(cams,d.lat,d.lng))cams.push({lat:d.lat,lng:d.lng,max:sp(t)})}
+   else{let f=pts('from'),to=pts('to'),dv=pts('device');const a=f[0]||dv[0],z=to[to.length-1]||dv[dv.length-1];if(a&&z&&a!==z)avg.push({a,z,max:sp(t),dir:!!(f.length&&to.length)})}
+  }
+  S.env.cams=cams;S.env.avg=avg;S.env.camBox=box;S.env.camT=Date.now();S.env.camErr=null;
+ }catch(x){S.env.camErr='Nepavyko atnaujinti kamerų duomenų'}
+}
+function onRoute(R,lat,lng,maxD){
+ let best=Infinity,bi=-1;
+ for(let i=0;i<R.co.length;i++){const p=R.co[i];if(Math.abs(p[1]-lat)>.01||Math.abs(p[0]-lng)>.016)continue;const d=hav(p,[lng,lat]);if(d<best){best=d;bi=i}}
+ return best<=maxD?{i:bi,at:R.cum[bi],d:best}:null;
+}
+function matchCams(R){
+ if(R.offline&&!(S.env.cams||[]).length&&!(S.env.avg||[]).length)return;
+ R.cams=[];R.avg=[];if(!settings.cams)return;
+ for(const c of S.env.cams||[]){const m=onRoute(R,c.lat,c.lng,40);if(m)R.cams.push(Object.assign({at:m.at,i:m.i},c))}
+ R.cams.sort((a,b)=>a.at-b.at);
+ for(const s of S.env.avg||[]){const a=onRoute(R,s.a.lat,s.a.lng,60),z=onRoute(R,s.z.lat,s.z.lng,60);if(!a||!z)continue;
+  if(a.at<z.at)R.avg.push({at1:a.at,at2:z.at,i1:a.i,i2:z.i,max:s.max});else if(!s.dir)R.avg.push({at1:z.at,at2:a.at,i1:z.i,i2:a.i,max:s.max})}
+ R.avg.sort((a,b)=>a.at1-b.at1);
+}
+const CAMI='<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 7h11l2 2h3v8h-3l-2 2H4z"/><circle cx="10" cy="13" r="3" fill="#c92a2a"/></svg>';
+function drawCams(R){
+ lyr.cam.clearLayers();if(!R||!settings.cams)return;
+ for(const c of R.cams)L.marker([c.lat,c.lng],{icon:L.divIcon({className:'',html:`<div class="camic">${CAMI}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:600}).bindPopup(`<div class="pm"><b>Greičio kamera${c.max?' · '+c.max+' km/h':''}</b><small>${km(c.at)} nuo pradžios</small></div>`).addTo(lyr.cam);
+ for(const s of R.avg){
+  L.polyline(R.co.slice(s.i1,s.i2+1).map(p=>[p[1],p[0]]),{color:'#c92a2a',weight:4,dashArray:'1 10',lineCap:'round',interactive:false}).addTo(lyr.cam);
+  for(const [i,t] of [[s.i1,'Vidutinio greičio ruožo pradžia'],[s.i2,'Vidutinio greičio ruožo pabaiga']]){const p=R.co[i];L.marker([p[1],p[0]],{icon:L.divIcon({className:'',html:`<div class="camic">${CAMI}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:600}).bindPopup(`<div class="pm"><b>${t}</b><small>${s.max?'Leistinas greitis '+s.max+' km/h · ':''}ruožo ilgis ${km(s.at2-s.at1)}</small></div>`).addTo(lyr.cam)}
+ }
+}
+
+function parseOverpass(j){
+ const wet=[],fuel=[];
+ const addRing=(pts,t)=>{if(pts.length<4)return;let a=90,b=180,c=-90,d=-180;for(const p of pts){if(p[0]<a)a=p[0];if(p[0]>c)c=p[0];if(p[1]<b)b=p[1];if(p[1]>d)d=p[1]}wet.push({ring:pts,bb:[a,b,c,d],label:'Pelkėta vietovė'+(WL[t]?' – '+WL[t].toLowerCase():'')})};
+ const same=(p,q)=>Math.abs(p[0]-q[0])<1e-7&&Math.abs(p[1]-q[1])<1e-7;
+ for(const el of j.elements||[]){
+  const t=el.tags&&el.tags.wetland;
+  if(el.type==='way'&&el.geometry){const g=el.geometry.map(p=>[p.lat,p.lon]);if(same(g[0],g[g.length-1]))addRing(g,t)}
+  else if(el.type==='relation'&&el.members){
+   let ws=el.members.filter(m=>m.role!=='inner'&&m.geometry).map(m=>m.geometry.map(p=>[p.lat,p.lon]));
+   while(ws.length){let r=ws.shift();let guard=0;
+    while(!same(r[0],r[r.length-1])&&guard++<500){const k=ws.findIndex(x=>same(x[0],r[r.length-1])||same(x[x.length-1],r[r.length-1]));if(k<0)break;let x=ws.splice(k,1)[0];if(!same(x[0],r[r.length-1]))x=x.slice().reverse();r=r.concat(x.slice(1))}
+    if(same(r[0],r[r.length-1]))addRing(r,t)}
+  }
+  else if(el.type==='node'&&el.tags&&el.tags.amenity==='fuel')fuel.push({lat:el.lat,lng:el.lon,name:el.tags.brand||el.tags.name||'Degalinė'});
+ }
+ S.env.wet=wet;S.env.fuel=fuel;
+}
+function drawEnv(){
+ lyr.wet.clearLayers();lyr.fuel.clearLayers();lyr.cam.clearLayers();
+ for(const p of S.env.wet)L.polygon(p.ring,{color:'#1971c2',weight:1,fillColor:'#4dabf7',fillOpacity:.22,interactive:false}).addTo(lyr.wet);
+ const R=S.nav?S.nav.R:cur();if(!R)return;
+ if(R.offline&&!(S.env.fuel||[]).length&&R.fuel)return;
+ R.fuel=[];
+ for(const f of S.env.fuel){let best=Infinity,bi=0;for(let i=0;i<R.co.length;i+=3){const d=hav(R.co[i],[f.lng,f.lat]);if(d<best){best=d;bi=i}}if(best<1500)R.fuel.push(Object.assign({off:best,at:R.cum[bi]},f))}
+ R.fuel.sort((a,b)=>a.at-b.at);
+ matchCams(R);drawCams(R);
+ for(const f of R.fuel)L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="fu">D</div>',iconSize:[22,22],iconAnchor:[11,11]})}).bindPopup(`<div class="pm"><b>${esc(f.name)}</b><small>${km(f.at)} nuo pradžios, ${Math.round(f.off)} m nuo maršruto</small></div>`).addTo(lyr.fuel);
+}
+
+/* ---------- atvaizdavimas ---------- */
+const cur=()=>S.routes.find(r=>r.key===S.sel);
+function render(fit){
+ drawPts();drawRoutes(fit);renderAlt();renderDet();
+ const R=cur();
+ $('#acts').hidden=!R;
+ $('#sumline').innerHTML=R?`<span style="color:var(--ink)">${esc(R.L.name)}${R.alt?' · alt. '+(R.alt+1):''}</span> · ${km(R.total)} · ${hm(R.time)} · <span class="lv lv${R.lvl}">sunkumas ${nf(R.score)}/5</span>`:
+  S.err?`<span class="warn">${esc(S.err)}</span>`:(ends()?'':'Įvesk pradžią ir tikslą arba ilgai paspausk žemėlapį.');
+ measure();
+}
+function drawRoutes(fit){
+ lyr.route.clearLayers();lyr.sec.clearLayers();
+ const R=S.nav?S.nav.R:cur();
+ for(const o of S.routes){if(o===R||S.nav)continue;
+  const pl=L.polyline(o.co.map(p=>[p[1],p[0]]),{color:o.L.color,weight:6,opacity:.45,bubblingMouseEvents:false}).addTo(lyr.route);
+  pl.on('click',()=>{S.sel=o.key;render();drawEnv()});
+ }
+ if(!R)return;
+ L.polyline(R.co.map(p=>[p[1],p[0]]),{color:'#fff',weight:11,opacity:.9,interactive:false}).addTo(lyr.route);
+ for(const p of R.parts){
+  L.polyline(p.pts,{color:CLS[p.cls].c,weight:7,opacity:1}).addTo(lyr.route);
+  if(p.f)L.polyline(p.pts,{color:'#d9302c',weight:3,dashArray:'2 9',opacity:1,interactive:false}).addTo(lyr.route);
+ }
+ /* nematoma plati linija – už jos galima pirštu „pagriebti“ maršrutą */
+ if(!S.nav){
+  const hit=L.polyline(R.co.map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:26,bubblingMouseEvents:false,className:'rhit'}).addTo(lyr.route);
+  const el=hit.getElement();
+  if(el){el.addEventListener('pointerdown',ev=>routeDragStart(ev,R));el.addEventListener('touchstart',ev=>ev.stopPropagation(),{passive:true});el.addEventListener('mousedown',ev=>ev.stopPropagation())}
+ }
+ R.secs.forEach((s,k)=>{
+  const a=R.co[s.i];
+  const m=L.marker([a[1],a[0]],{icon:L.divIcon({className:'',html:`<svg class="wi" viewBox="0 0 24 24"><path d="M12 2 1 21h22z" fill="#d9302c" stroke="#fff" stroke-width="1.5"/><path d="M11 9h2v6h-2zM11 17h2v2h-2z" fill="#fff"/></svg>`,iconSize:[26,26],iconAnchor:[13,22]}),zIndexOffset:500}).addTo(lyr.sec);
+  m.bindPopup(secHtml(R,s,k));
+ });
+ if(fit){
+  const b=L.latLngBounds(R.co.map(p=>[p[1],p[0]]));
+  S.routes.forEach(o=>o.co.forEach((p,i)=>{if(i%20===0)b.extend([p[1],p[0]])}));
+  fitB(b);
+ }
+}
+function fitB(b){const wide=innerWidth>=900;map.fitBounds(b,{paddingTopLeft:[wide?430:20,(wide?20:topH())+10],paddingBottomRight:[wide?60:20,(wide?20:sheetH())+10],maxZoom:16})}
+const topH=()=>$('#top').getBoundingClientRect().height;
+const sheetH=()=>S.nav?0:$('#sheet').getBoundingClientRect().height;
+function measure(){const r=document.documentElement.style;r.setProperty('--toph',(S.nav?$('#navb').getBoundingClientRect().height:topH())+'px');r.setProperty('--sheeth',sheetH()+'px')}
+function secHtml(R,s,k){
+ const mid=R.co[Math.floor((s.i+s.j)/2)];
+ return `<div class="pm"><b>Sudėtingas ruožas ${k+1}</b><small>${[...s.rs].map(esc).join(' · ')}</small><small>Ilgis ${Math.max(10,Math.round(s.end-s.start))} m · prasideda po ${km(s.start)}</small><small>Patikrink palydove arba nuvažiuok aplink:</small><button data-act="avoidSec" data-k="${k}">Apvažiuoti šį ruožą</button>${gLinks(mid[1],mid[0])}</div>`;
+}
+function renderAlt(){
+ const el=$('#p-alt');
+ if(!S.routes.length){
+  el.innerHTML=S.err?`<p class="note alert">${esc(S.err)}</p><p class="note">Pabandyk perkelti tašką arčiau kelio arba pašalinti vengiamas zonas.</p>`:
+   `<p class="note">Programa siūlo 3 variantus: <b>lengvą</b> (geri žvyrkeliai), <b>vidutinį</b> (žvyras ir miško keliukai) ir <b>sunkų</b> (daugiausia miško). Kelių dangą ima iš OpenStreetMap.</p><div class="ex"><button class="btn sm" data-act="demo">Pavyzdys: Priekulė → Šilutė</button><button class="btn sm" data-act="free">Važiuoti be maršruto</button></div><p class="note">Turėdamas maršrutą, gali jį pirštu nutempti į šoną – jis persiskaičiuos per tą vietą. Ilgai paspausk žemėlapį (arba dešinys pelės mygtukas) – galėsi pažymėti pradžią, tikslą, tarpinius taškus ar vengiamas vietas.</p>`;
+  return;
+ }
+ let h='';
+ for(const R of S.routes){
+  h+=`<button class="card${R.key===S.sel?' on':''}" data-act="sel" data-k="${R.key}">
+   <span class="chip" style="--c:${R.L.color}"></span>
+   <div class="ct"><b>${esc(R.L.name)}${R.alt?' · alt. '+(R.alt+1):''}</b><small>${esc(R.L.desc)}${R.also?' (sutampa: '+esc(R.also.join(', '))+')':''}</small></div>
+   <div class="cn"><b>${km(R.total)}</b><small>~${hm(R.time)}</small></div>
+   <div class="cm"><span>Be asfalto ${Math.round(R.unpaved*100)} %</span><span class="lv lv${R.lvl}">Sunkumas ${nf(R.score)}/5 – ${LVN[R.lvl].toLowerCase()}</span>${R.secs.length?`<span class="warn">Sudėtingų ruožų: ${R.secs.length}</span>`:'<span>Sudėtingų ruožų nėra</span>'}${R.total/1000>settings.fuel?`<span class="warn">Ilgesnis už kuro rezervą</span>`:''}</div>
+  </button>`;
+ }
+ h+=`<div class="ex"><button class="btn sm" data-act="more">Daugiau variantų (${esc(cur()?cur().L.name:'')})</button><button class="btn sm" data-act="fit">Rodyti visą</button></div>`;
+ h+='<p class="note">Norėdamas pakoreguoti, uždėk pirštą ant maršruto linijos ir nutempk į šoną. Tarpinį tašką pašalinsi jį bakstelėjęs.</p>';
+ h+=envNote();
+ el.innerHTML=h;
+}
+function envNote(){
+ const R=cur();let t='';const e=S.env;
+ if(safeMode)t+='<p class="note">Naudojamas supaprastintas maršruto profilis: kelio būklė ir brastos parenkant kelią nevertinamos, bet žemėlapyje vis tiek pažymimos.</p>';
+ if(e.rain3!=null){
+  t+=`<p class="note${e.rain3>=15?' alert':''}">Kritulių per 3 d. ir šiandien: ${nf(e.rain3)} mm${e.rain3>=15?' – gruntas ir miško keliukai gali būti klampūs':e.rain3>=8?' – gali būti drėgnų ruožų':''}.`;
+  if(e.sunset){const ss=new Date(e.sunset);t+=` Saulėlydis ${ss.toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'})}.`;if(R&&Date.now()+R.time*3600e3>ss.getTime()&&Date.now()<ss.getTime()+6*3600e3)t+=' <span class="warn">Išvažiavus dabar, į tikslą atvyksi po saulėlydžio.</span>'}
+  t+='</p>';
+ }
+ if(e.bigArea)t+='<p class="note">Maršrutas labai ilgas – pelkių ir degalinių paieška išjungta.</p>';
+ else if(e.ovErr)t+='<p class="note">Nepavyko gauti pelkių ir degalinių duomenų (Overpass). Bandyk vėliau.</p>';
+ return t;
+}
+function renderDet(){
+ const el=$('#p-det'),R=cur();
+ if(!R){el.innerHTML='<p class="empty">Pirma apskaičiuok maršrutą.</p>';return}
+ let bar='',leg='';
+ for(const c of CLS_ORDER){const v=R.by[c]||0;if(!v)continue;bar+=`<i style="width:${v/R.total*100}%;background:${CLS[c].c}"></i>`;leg+=`<span><i class="sw" style="background:${CLS[c].c}"></i>${CLS[c].n}<em>${km(v)}</em></span>`}
+ let h=`<div class="stats"><div><b>${km(R.total)}</b><small>atstumas</small></div><div><b>${hm(R.time)}</b><small>apytikslis laikas</small></div><div><b>${Math.round(R.up)} m</b><small>įkalnės</small></div>
+ <div><b>${Math.round(R.unpaved*100)} %</b><small>be asfalto</small></div><div><b class="lv lv${R.lvl}">${nf(R.score)}/5</b><small>${LVN[R.lvl]}</small></div><div><b>${km(R.flagLen)}</b><small>sudėtingų ruožų</small></div></div>
+ <h3>Kelio danga</h3><div class="sbar">${bar}</div><div class="leg">${leg}<span><i class="sw" style="background:repeating-linear-gradient(90deg,#d9302c 0 3px,transparent 3px 6px)"></i>Sudėtingas ruožas</span></div>
+ <h3>Aukščio profilis</h3><div class="fig" id="elev"><canvas></canvas></div><p class="note">Vesk pirštu per grafiką – vieta rodoma žemėlapyje. Raudona juosta apačioje – sudėtingi ruožai.</p>
+ <h3>Sudėtingi ir neaiškūs ruožai (${R.secs.length})</h3>`;
+ if(!R.secs.length)h+='<p class="empty">Žemėlapio duomenyse probleminių vietų nerasta. Vis tiek gali pasitaikyti nuvirtusių medžių ar balų.</p>';
+ R.secs.forEach((s,k)=>{h+=`<button class="sec" data-act="goSec" data-k="${k}">${TRI}<span><b>${km(s.start)} – ${[...s.rs].slice(0,3).map(esc).join(', ')}</b><small>Ilgis ${Math.max(10,Math.round(s.end-s.start))} m. Bakstelk – parodys žemėlapyje.</small></span></button>`});
+ if(settings.cams){
+  const n=(R.cams||[]).length+(R.avg||[]).length;
+  h+=`<h3>Greičio kameros (${n})</h3>`;
+  if(!n)h+=`<p class="empty">${S.env.camErr?esc(S.env.camErr):'Maršrute greičio kamerų nerasta.'}</p>`;
+  const it=[...(R.cams||[]).map(c=>({at:c.at,t:'Greičio kamera'+(c.max?' · '+c.max+' km/h':'')})),...(R.avg||[]).map(s=>({at:s.at1,t:`Vidutinio greičio ruožas (${km(s.at2-s.at1)})`+(s.max?' · '+s.max+' km/h':'')}))].sort((a,b)=>a.at-b.at);
+  it.forEach(x=>{h+=`<div class="mine"><div><b>${esc(x.t)}</b><small>${km(x.at)} nuo pradžios</small></div></div>`});
+  if(S.env.camT)h+=`<p class="note">Kamerų duomenys: OpenStreetMap, atnaujinta ${new Date(S.env.camT).toLocaleString('lt-LT',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}. Ne visos kameros gali būti pažymėtos – visada laikykis kelio ženklų.</p>`;
+ }
+ if(R.fuel&&R.fuel.length){h+=`<h3>Degalinės pakeliui (iki 1,5 km)</h3>`;R.fuel.forEach(f=>{h+=`<div class="mine"><div><b>${esc(f.name)}</b><small>${km(f.at)} nuo pradžios · ${Math.round(f.off)} m į šoną</small></div></div>`})}
+ if(R.total/1000>settings.fuel)h+=`<p class="note alert">Maršrutas (${km(R.total)}) ilgesnis už tavo kuro rezervą (${settings.fuel} km) – planuok pasipildymą.</p>`;
+ h+=`<h3>Kiti veiksmai</h3><div class="ex"><button class="btn sm" data-act="copyLink">Kopijuoti nuorodą</button><button class="btn sm" data-act="save">Išsaugoti</button><button class="btn sm" data-act="rev">Atvirkščia kryptimi</button></div>
+ <p class="note">Danga ir sunkumas vertinami pagal OpenStreetMap žymas – jos ne visada tikslios. Sunkumas: 1 – asfaltas, 5 – smėlis, purvas, brastos. Laikas skaičiuojamas pagal dangą, be sustojimų.</p>`;
+ el.innerHTML=h;
+ requestAnimationFrame(drawElev);
+}
+let elevRO,hoverM=null;
+function drawElev(){
+ const fig=$('#elev'),R=cur();if(!fig||!R)return;
+ const cv=fig.querySelector('canvas');
+ const draw=()=>{
+  const W=fig.clientWidth,H=fig.clientHeight,dpr=devicePixelRatio||1;if(!W)return;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const es=R.co.map(p=>p[2]).filter(v=>v!=null);
+  if(es.length<2){g.fillStyle=getComputedStyle(document.body).color;g.font='14px Barlow';g.fillText('Aukščio duomenų nėra',10,24);return}
+  let mn=Math.min(...es),mx=Math.max(...es);if(mx-mn<20){mx=mn+20}
+  const px=i=>R.cum[i]/R.total*(W-8)+4,py=v=>H-14-(v-mn)/(mx-mn)*(H-34);
+  g.beginPath();g.moveTo(px(0),H-14);R.co.forEach((p,i)=>{if(p[2]!=null)g.lineTo(px(i),py(p[2]))});g.lineTo(px(R.co.length-1),H-14);g.closePath();
+  g.fillStyle='rgba(31,95,63,.28)';g.fill();
+  g.beginPath();R.co.forEach((p,i)=>{if(p[2]!=null)i?g.lineTo(px(i),py(p[2])):g.moveTo(px(i),py(p[2]))});g.strokeStyle='#1f5f3f';g.lineWidth=2;g.stroke();
+  g.fillStyle='#d9302c';for(const s of R.secs){g.fillRect(px(s.i),H-8,Math.max(2,px(s.j)-px(s.i)),6)}
+  g.fillStyle=getComputedStyle(document.body).color;g.font='12px Barlow';g.fillText(Math.round(mx)+' m',6,14);g.fillText(Math.round(mn)+' m',6,H-18);
+ };
+ if(elevRO)elevRO.disconnect();elevRO=new ResizeObserver(draw);elevRO.observe(fig);draw();
+ const mv=e=>{const r=fig.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left-4)/(r.width-8))),t=f*R.total;let i=R.cum.findIndex(c=>c>=t);if(i<0)i=R.co.length-1;const p=R.co[i];
+  if(!hoverM)hoverM=L.circleMarker([p[1],p[0]],{radius:8,color:'#fff',weight:3,fillColor:'#e8590c',fillOpacity:1}).addTo(map);else hoverM.setLatLng([p[1],p[0]]);
+  $('#sumline').textContent=`${km(t)} nuo pradžios${p[2]!=null?' · '+Math.round(p[2])+' m virš jūros':''}`};
+ fig.onpointermove=mv;fig.onpointerdown=mv;
+ fig.onpointerleave=()=>{if(hoverM){map.removeLayer(hoverM);hoverM=null}render()};
+}
+function renderMy(){
+ const list=LS.get('saved',[]);
+ let h=`<div class="ex"><button class="btn sm" data-act="free">Važiuoti be maršruto (kamerų įspėjimai)</button></div>${instEv?'<div class="ex"><button class="btn pri sm" data-act="install">Įdiegti programėlę telefone</button></div>':''}<div class="ex"><button class="btn sm" data-act="imp">Įkelti GPX</button><button class="btn sm" data-act="openSet">Nustatymai</button></div>`;
+ const dr=LS.get('recDraft',null);
+ if(dr&&dr.pts&&dr.pts.length>1&&!REC.on)h+=`<div class="mine"><div><b class="warn">Neišsaugotas įrašas</b><small>${km(dr.dist)} · ${new Date(dr.t0).toLocaleString('lt-LT')}</small></div><button class="btn sm" data-act="draftSave">Išsaugoti</button><button class="ic" data-act="draftDel" aria-label="Ištrinti">✕</button></div>`;
+ const trs=LS.get('tracks',[]);
+ h+=`<h3>Įrašyti važiavimai (${trs.length})</h3>`;
+ if(!trs.length)h+='<p class="empty">Įrašų dar nėra. Važiuojant spausk mygtuką „Įrašyti“ apačioje dešinėje.</p>';
+ trs.forEach((t,i)=>{h+=`<div class="mine" style="flex-wrap:wrap"><div style="min-width:60%"><b>${esc(t.name)}</b><small>${km(t.dist)} · ${hm((t.t1-t.t0)/3600e3)}</small></div><button class="ic" data-act="trDel" data-i="${i}" aria-label="Ištrinti">✕</button><div class="ex" style="width:100%;margin:4px 0 0"><button class="btn sm" data-act="trShow" data-i="${i}">Rodyti</button><button class="btn sm" data-act="trGpx" data-i="${i}">GPX</button><button class="btn sm" data-act="trShare" data-i="${i}">Dalintis</button><button class="btn sm" data-act="trRoute" data-i="${i}">Kaip maršrutą</button></div></div>`});
+ const ln=LS.get('lastNav',null);
+ if(ln&&ln.co){h+=`<h3>Paskutinis navigacijos maršrutas</h3><div class="mine"><div><b>${esc(ln.name)}</b><small>${km(ln.total)} · ${new Date(ln.t).toLocaleString('lt-LT')} · veikia ir be interneto</small></div><button class="btn sm" data-act="lastNav">Atidaryti</button></div>`}
+ h+='<h3>Išsaugoti maršrutai</h3>';
+ if(!list.length)h+='<p class="empty">Išsaugotų maršrutų dar nėra. Apskaičiavęs maršrutą, „Detalėse“ spausk „Išsaugoti“.</p>';
+ list.forEach((r,i)=>{h+=`<div class="mine"><div><b>${esc(r.name)}</b><small>${esc(r.date)} · ${esc(r.km)} · ${esc(r.lvl)}</small></div><button class="btn sm" data-act="load" data-i="${i}">Atidaryti</button><button class="ic" data-act="del" data-i="${i}" aria-label="Ištrinti">✕</button></div>`});
+ h+=`<p class="note">Įkėlus GPX (pvz., draugo maršrutą), jis bus perskaičiuotas per to pėdsako taškus ir įvertintas pagal dangą.</p>`;
+ $('#p-my').innerHTML=h;
+}
+
+/* ---------- GPX ir dalinimasis ---------- */
+function routeName(R){const a=S.wps[0],b=S.wps[S.wps.length-1];return `${(a&&a.name)||'Pradžia'} – ${(b&&b.name)||'Tikslas'} (${R.L.name.toLowerCase()})`}
+function gpx(R){
+ const x=s=>esc(s),t=new Date().toISOString();
+ let w='';
+ const wpt=(lat,lng,name,desc,sym)=>`<wpt lat="${lat.toFixed(6)}" lon="${lng.toFixed(6)}"><name>${x(name)}</name>${desc?`<desc>${x(desc)}</desc>`:''}<sym>${sym}</sym></wpt>\n`;
+ const a=S.wps[0],b=S.wps[S.wps.length-1];
+ w+=wpt(a.lat,a.lng,'Pradžia: '+(a.name||''),'', 'Flag, Green');
+ R.secs.forEach((s,k)=>{const p=R.co[s.i];w+=wpt(p[1],p[0],`Sudėtinga ${k+1}: ${[...s.rs][0]}`,`${[...s.rs].join(', ')}. Ilgis ${Math.round(s.end-s.start)} m.`,'Danger Area')});
+ (R.fuel||[]).forEach(f=>{w+=wpt(f.lat,f.lng,f.name,'Degalinė','Gas Station')});
+ (R.cams||[]).forEach(c=>{w+=wpt(c.lat,c.lng,'Greičio kamera'+(c.max?' '+c.max:''),'Greičio kamera','Danger Area')});
+ (R.avg||[]).forEach(s=>{const a=R.co[s.i1],z=R.co[s.i2];w+=wpt(a[1],a[0],'Vid. greičio ruožo pradžia'+(s.max?' '+s.max:''),'','Danger Area');w+=wpt(z[1],z[0],'Vid. greičio ruožo pabaiga','','Danger Area')});
+ w+=wpt(b.lat,b.lng,'Tikslas: '+(b.name||''),'','Flag, Red');
+ const pts=R.co.map(p=>`<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${p[2]!=null?`<ele>${(+p[2]).toFixed(1)}</ele>`:''}</trkpt>`).join('\n');
+ const nm=routeName(R);
+ return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Zvyrkelis" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${x(nm)}</name><desc>${x(`${km(R.total)}, be asfalto ${Math.round(R.unpaved*100)} %, sunkumas ${nf(R.score)}/5 (${LVN[R.lvl]})`)}</desc><time>${t}</time></metadata>
+${w}<trk><name>${x(nm)}</name><trkseg>
+${pts}
+</trkseg></trk>
+</gpx>`;
+}
+function gpxFile(R){const n='zvyrkelis_'+translit(routeName(R))+'.gpx';return new File([gpx(R)],n,{type:'application/gpx+xml'})}
+function download(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function share(){
+ const R=cur();if(!R)return;const f=gpxFile(R);
+ const link=shareLink();
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:routeName(R),text:`${routeName(R)} – ${km(R.total)}\n${link}`});return}
+  if(navigator.share){await navigator.share({title:routeName(R),text:`${routeName(R)} – ${km(R.total)}`,url:link});return}
+ }catch(e){if(e.name==='AbortError')return}
+ download(f);copy(link);toast('GPX atsisiųstas, nuoroda nukopijuota');
+}
+function shareLink(){
+ const R=cur();
+ const w=viewList().filter(Boolean).map(p=>p.lat.toFixed(5)+','+p.lng.toFixed(5)).join(';');
+ let h='r='+w;if(S.nogos.length)h+='&n='+S.nogos.map(z=>z.lat.toFixed(5)+','+z.lng.toFixed(5)+','+z.r).join(';');
+ if(R)h+='&l='+R.L.id;
+ return location.href.split('#')[0]+'#'+h;
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
+function loadHash(){
+ const h=location.hash.slice(1);if(!h.startsWith('r='))return false;
+ const q=new URLSearchParams(h);
+ const w=(q.get('r')||'').split(';').map(s=>s.split(',').map(Number)).filter(a=>a.length===2&&a.every(isFinite));
+ if(w.length<2)return false;
+ S.wps=w.map(a=>({lat:a[0],lng:a[1],name:''}));S.rw={};
+ S.nogos=(q.get('n')||'').split(';').map(s=>s.split(',').map(Number)).filter(a=>a.length===3&&a.every(isFinite)).map(a=>({lat:a[0],lng:a[1],r:a[2]}));
+ const l=q.get('l');if(l)S.sel=l+'-0';
+ S.wps.forEach(revName);return true;
+}
+function importGpx(file){
+ const rd=new FileReader();
+ rd.onload=()=>{
+  try{
+   const d=new DOMParser().parseFromString(rd.result,'application/xml');
+   let pts=[...d.getElementsByTagName('trkpt')];if(pts.length<2)pts=[...d.getElementsByTagName('rtept')];if(pts.length<2)pts=[...d.getElementsByTagName('wpt')];
+   const ll=pts.map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon')]).filter(a=>a.every(isFinite));
+   if(ll.length<2)throw new Error('GPX faile nerasta taškų');
+   lyr.imp.clearLayers();L.polyline(ll,{color:'#1971c2',weight:4,dashArray:'8 8',opacity:.8,interactive:false}).addTo(lyr.imp);
+   const cum=[0];for(let i=1;i<ll.length;i++)cum.push(cum[i-1]+hav([ll[i-1][1],ll[i-1][0]],[ll[i][1],ll[i][0]]));
+   const tot=cum[cum.length-1],n=Math.min(24,Math.max(2,Math.ceil(tot/3000)+1)),sel=[];
+   for(let k=0;k<n;k++){const t=tot*k/(n-1);let i=cum.findIndex(c=>c>=t);if(i<0)i=ll.length-1;sel.push(ll[i])}
+   pushHist();S.rw={};S.wps=sel.map(a=>({lat:a[0],lng:a[1],name:''}));revName(S.wps[0]);revName(S.wps[S.wps.length-1]);
+   drawPts();fillInputs();computeAll();tab('alt');toast('GPX įkeltas – perskaičiuojama per jo taškus (mėlyna punktyrinė linija – originalas)',6000);
+  }catch(e){toast('Nepavyko perskaityti GPX: '+e.message,6000)}
+ };
+ rd.readAsText(file);
+}
+
+/* ---------- navigacija ---------- */
+let meM=null;
+const ARROW='<div class="arw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="rgba(25,113,194,.18)"/><path d="M22 4 35 37 22 30 9 37z" fill="#1971c2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>';
+function bearing(a,b){const l1=a[1]*toR,l2=b[1]*toR,dl=(b[0]-a[0])*toR;const y=Math.sin(dl)*Math.cos(l2),x=Math.cos(l1)*Math.sin(l2)-Math.sin(l1)*Math.cos(l2)*Math.cos(dl);return (Math.atan2(y,x)/toR+360)%360}
+function setNavMode(m){
+ const N=S.nav;if(!N)return;N.mode=m;
+ const rot=m==='head';
+ document.body.classList.toggle('rot',rot);
+ document.documentElement.style.setProperty('--dg',Math.ceil(Math.hypot(innerWidth,innerHeight))+'px');
+ if(rot){map.dragging.disable();N.follow=true}else{map.dragging.enable();document.documentElement.style.setProperty('--rot','0deg');N.rot=0}
+ map.invalidateSize(false);
+ $('#nvMode').textContent=rot?'Šiaurė':'Kryptis';
+ $('#nvFollow').hidden=rot||N.follow;
+ if(N.pos)navView(N.pos,false);
+}
+function applyRot(h){
+ const N=S.nav;const d=(((h-N.rot)%360)+540)%360-180;N.rot+=d;
+ if(N.mode==='head')document.documentElement.style.setProperty('--rot',(-N.rot)+'deg');
+ const el=meM&&meM.getElement();const a=el&&el.querySelector('.arw');if(a)a.style.transform=`rotate(${N.rot}deg)`;
+}
+function navView(me,anim=true){
+ const N=S.nav;if(!N||!N.follow||N.pinch)return;
+ const z=N.zoom,ll=L.latLng(me[1],me[0]),zc=Math.round(map.getZoom())!==z;if(zc)anim=false;
+ N.progZ=zc;
+ if(N.mode==='head'){
+  const p=map.project(ll,z),off=innerHeight*.22,h=N.rot*toR;
+  map.setView(map.unproject(p.add(L.point(Math.sin(h)*off,-Math.cos(h)*off)),z),z,{animate:anim,duration:.8});
+ }else map.setView(ll,z,{animate:anim});
+ N.progZ=false;
+}
+async function startNav(free){
+ const R=free?null:cur();if(!R&&!free)return;
+ if(!navigator.geolocation){toast('Šis įrenginys nepalaiko GPS vietos');return}
+ if(R){try{localStorage.setItem('zv_lastNav',JSON.stringify({Lid:R.L.id,key:R.key,alt:R.alt,co:R.co,cum:R.cum,total:R.total,segs:R.segs.map(s=>({i:s.i,row:s.row,len:s.len,cls:s.cls,r0:s.r0,add:s.add,wl:s.wl||''})),gates:R.gates,up:R.up,turns:R.turns,cams:R.cams||[],avg:R.avg||[],fuel:R.fuel||[],wps:viewList(),name:routeName(R),t:Date.now()}))}catch(e){}}
+ S.nav={R,orig:R,origDone:0,joined:false,free:!!free,idx:0,follow:true,wl:null,rot:0,mode:settings.navStart||'head',zoom:Math.max(8,Math.min(19,+LS.get('navZoom',18)||18)),head:null,prev:null};
+ $('#navb').hidden=false;$('#top').hidden=true;$('#sheet').dataset.s='min';$('#nvMain').textContent='Laukiama GPS…';$('#nvNext').textContent='';$('#nvSpd').textContent='';
+ document.body.classList.add('nav');
+ map.options.touchZoom='center';map.options.scrollWheelZoom='center';map.doubleClickZoom.disable();map.boxZoom.disable();
+ /* pradžioje – maršruto pradžia pastoviu masteliu, kol dar nėra GPS */
+ if(R){const p=R.co[0];map.setView([p[1],p[0]],S.nav.zoom,{animate:false})}
+ const at=curBase&&curBase.options.attribution;$('#nvAttr').textContent=at?String(at).replace(/<[^>]*>/g,''):'';
+ setNavMode(S.nav.mode);
+ /* važiuojant rodomas tik pasirinktas maršrutas; taškų nepavyks netyčia nutempti */
+ map.closePopup();drawRoutes();if(free){lyr.sec.clearLayers();map.removeLayer(lyr.cam);map.removeLayer(lyr.wp);map.removeLayer(lyr.fuel)}
+ lyr.wp.eachLayer(m=>{if(m.dragging)m.dragging.disable()});
+ map.removeLayer(lyr.nogo);map.removeLayer(lyr.imp);
+ S.nav.w=navigator.geolocation.watchPosition(onPos,e=>{$('#nvNext').textContent='GPS klaida: '+(e.code===1?'neleista naudoti vietos (reikia https ir leidimo)':e.message)},{enableHighAccuracy:true,maximumAge:1000,timeout:30000});
+ try{if(navigator.wakeLock)S.nav.wl=await navigator.wakeLock.request('screen')}catch(e){}
+ measure();
+}
+/* ---------- kameros aplink dabartinę vietą (veikia ir ne maršrute) ---------- */
+const NEAR={cams:[],avg:[],box:null,t:0,busy:false};
+async function loadNear(me){
+ const b=NEAR.box,lat=me[1],lng=me[0];
+ const inside=b&&lat>b[0]+.12&&lat<b[2]-.12&&lng>b[1]+.2&&lng<b[3]-.2;
+ if(NEAR.busy||(inside&&Date.now()-NEAR.t<CAM_TTL))return;
+ NEAR.busy=true;
+ const box=[lat-.3,lng-.5,lat+.3,lng+.5],q=box.map(v=>v.toFixed(4)).join(',');
+ const qs=`[out:json][timeout:40];node["highway"="speed_camera"](${q});out;relation["type"="enforcement"]["enforcement"~"^(maxspeed|average_speed)$"](${q});out geom;`;
+ try{
+  const j=await ovFetch(qs);const cams=[],avg=[];const sp=t=>{const v=parseInt(t&&t.maxspeed,10);return isFinite(v)?v:null};
+  for(const el of j.elements||[])if(el.type==='node')cams.push({lat:el.lat,lng:el.lon,max:sp(el.tags)});
+  for(const el of j.elements||[]){if(el.type!=='relation'||!el.members)continue;const t=el.tags||{},pts=ro=>el.members.filter(m=>m.type==='node'&&m.role===ro&&isFinite(m.lat)).map(m=>({lat:m.lat,lng:m.lon}));
+   if(t.enforcement==='maxspeed'){for(const d of pts('device'))if(!cams.some(c=>hav([c.lng,c.lat],[d.lng,d.lat])<20))cams.push({lat:d.lat,lng:d.lng,max:sp(t)})}
+   else{const f=pts('from'),to=pts('to'),dv=pts('device');const a=f[0]||dv[0],z=to[to.length-1]||dv[dv.length-1];if(a&&z&&a!==z)avg.push({a,z,max:sp(t),dir:!!(f.length&&to.length),len:hav([a.lng,a.lat],[z.lng,z.lat])})}}
+  NEAR.cams=cams;NEAR.avg=avg;NEAR.box=box;NEAR.t=Date.now();drawNear();
+ }catch(x){}finally{NEAR.busy=false}
+}
+function drawNear(){
+ lyr.ncam.clearLayers();if(!S.nav||!settings.cams)return;
+ for(const c of NEAR.cams)L.marker([c.lat,c.lng],{icon:L.divIcon({className:'',html:`<div class="camic">${CAMI}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),interactive:false,zIndexOffset:600}).addTo(lyr.ncam);
+ for(const s of NEAR.avg)for(const p of [s.a,s.z])L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="camic">${CAMI}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),interactive:false,zIndexOffset:600}).addTo(lyr.ncam);
+}
+const angDiff=(a,b)=>Math.abs(((a-b+540)%360)-180);
+function camsByProximity(me,h){
+ const N=S.nav;
+ /* vidutinio greičio ruožas: įvažiavimas / pabaiga */
+ if(N.avgOn){const s=N.avgOn,dz=hav(me,[s.end.lng,s.end.lat]);N.avgMin=Math.min(N.avgMin,dz);
+  if(dz<40||dz>N.avgMin+1500)N.avgOn=null;
+  else return `Vidutinio greičio ruožas – iki pabaigos ~${km(dz)}${s.max?' ('+s.max+' km/h)':''}`;}
+ for(const s of NEAR.avg){for(const [st,en] of s.dir?[[s.a,s.z]]:[[s.a,s.z],[s.z,s.a]]){if(hav(me,[st.lng,st.lat])<40){N.avgOn={end:en,max:s.max};N.avgMin=Infinity;return `Įvažiavai į vidutinio greičio ruožą${s.max?' ('+s.max+' km/h)':''}`}}}
+ let best=null;
+ const consider=(lat,lng,txt,max)=>{const d=hav(me,[lng,lat]);if(d>1500)return;if(h!=null){if(d>40&&angDiff(bearing(me,[lng,lat]),h)>35)return}else if(d>500)return;if(!best||d<best.d)best={d,txt,max}};
+ for(const c of NEAR.cams)consider(c.lat,c.lng,'Kamera',c.max);
+ for(const s of NEAR.avg){consider(s.a.lat,s.a.lng,'Vid. greičio ruožas',s.max);if(!s.dir)consider(s.z.lat,s.z.lng,'Vid. greičio ruožas',s.max)}
+ return best?`${best.txt} po ${Math.max(0,Math.round(best.d/10)*10)} m${best.max?' ('+best.max+' km/h)':''}`:'';
+}
+function camBadge(t){const el=$('#camb');if(!t){el.hidden=true;return}el.hidden=false;el.textContent=t}
+function turnSvg(a){
+ const r=Math.max(-150,Math.min(150,a))*toR,cx=30,cy=30,L=19,ex=cx+Math.sin(r)*L,ey=cy-Math.cos(r)*L,hx=Math.sin(r),hy=-Math.cos(r),px=-hy,py=hx;
+ const tip=[ex+hx*9,ey+hy*9],b1=[ex+px*9,ey+py*9],b2=[ex-px*9,ey-py*9];
+ return `<path d="M30 56 L30 30 L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M${tip[0].toFixed(1)} ${tip[1].toFixed(1)} L${b1[0].toFixed(1)} ${b1[1].toFixed(1)} L${b2[0].toFixed(1)} ${b2[1].toFixed(1)}Z" fill="#fff"/>`;
+}
+function showTurn(R,done,off){
+ const el=$('#turn'),N=S.nav;
+ const t=off?null:(R.turns||[]).find(x=>x.at>done+3);
+ const d=t?t.at-done:Infinity;
+ if(!t||d>600){el.hidden=true;return}
+ const a=Math.abs(t.ang),right=t.ang>0;
+ const how=a<60?'Švelniai ':a>=125?'Staigiai ':'';
+ el.hidden=false;el.classList.toggle('r',right);el.classList.toggle('near',d<=150);
+ if(N.tKey!==t.i+':'+Math.round(t.ang)){N.tKey=t.i+':'+Math.round(t.ang);$('#tSvg').innerHTML=turnSvg(t.ang)}
+ $('#tDist').textContent=d<25?'Dabar':(d<100?Math.round(d/5)*5:Math.round(d/10)*10)+' m';
+ $('#tTxt').textContent=how+(how?(right?'dešinėn':'kairėn'):(right?'Dešinėn':'Kairėn'));
+}
+function stopNav(){
+ if(!S.nav)return;navigator.geolocation.clearWatch(S.nav.w);try{S.nav.wl&&S.nav.wl.release()}catch(e){}
+ S.nav=null;$('#turn').hidden=true;$('#camb').hidden=true;lyr.ncam.clearLayers();lyr.cam.addTo(map);lyr.wp.addTo(map);lyr.fuel.addTo(map);document.body.classList.remove('nav','rot');document.documentElement.style.setProperty('--rot','0deg');
+ map.dragging.enable();map.doubleClickZoom.enable();map.touchZoom.enable();map.scrollWheelZoom.enable();map.boxZoom.enable();
+ map.invalidateSize(false);
+ $('#navb').hidden=true;$('#top').hidden=false;$('#sheet').dataset.s='mid';lyr.me.clearLayers();meM=null;
+ lyr.nogo.addTo(map);lyr.imp.addTo(map);drawPts();drawRoutes();measure();
+}
+/* atstumas iki maršruto LINIJOS (ne tik iki jos taškų) */
+function nearLine(Rt,me,a,b,minAt){
+ const kx=Math.cos(me[1]*toR)*111320,ky=110540;let bd=Infinity,bi=0,bt=0;
+ for(let i=Math.max(0,a);i<Math.min(Rt.co.length-1,b);i++){
+  if(minAt!=null&&Rt.cum[i+1]<minAt)continue;
+  const p=Rt.co[i],q=Rt.co[i+1],ax=(p[0]-me[0])*kx,ay=(p[1]-me[1])*ky,bx=(q[0]-me[0])*kx,by=(q[1]-me[1])*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+  let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+  const x=ax+t*dx,y=ay+t*dy,d=Math.sqrt(x*x+y*y);
+  if(d<bd){bd=d;bi=i;bt=t}
+ }
+ return {d:bd,i:bi,t:bt};
+}
+/* ---------- maršruto įrašymas ---------- */
+const REC={on:false,pts:[],dist:0,t0:0,pending:null};
+function recStart(){REC.on=true;REC.pts=[];REC.dist=0;REC.t0=Date.now();recUi();toast('Įrašymas pradėtas')}
+function recAdd(c){
+ if(!REC.on)return;if(isFinite(c.accuracy)&&c.accuracy>35)return;
+ const p=[+c.latitude.toFixed(6),+c.longitude.toFixed(6),c.altitude!=null&&isFinite(c.altitude)?+c.altitude.toFixed(1):null,Date.now()];
+ const l=REC.pts[REC.pts.length-1];
+ if(l){const d=hav([l[1],l[0]],[p[1],p[0]]);if(d<5)return;REC.dist+=d}
+ REC.pts.push(p);
+ if(REC.pts.length%15===0)LS.set('recDraft',{pts:REC.pts,dist:REC.dist,t0:REC.t0});
+ recUi();
+}
+function recUi(){const b=$('#recb');b.classList.toggle('on',REC.on);$('#recTxt').textContent=REC.on?km(REC.dist):'Įrašyti'}
+function recStop(){
+ if(!REC.on)return;REC.on=false;recUi();
+ const tr={pts:REC.pts,dist:REC.dist,t0:REC.t0};
+ if(tr.pts.length<2){LS.set('recDraft',null);toast('Įrašas per trumpas – neišsaugotas');return}
+ LS.set('recDraft',tr);recAsk(tr);
+}
+function recAsk(tr){
+ REC.pending=tr;const t1=tr.pts[tr.pts.length-1][3],d=new Date(tr.t0);
+ $('#recInfo').textContent=`${km(tr.dist)} · ${hm((t1-tr.t0)/3600e3)} · ${tr.pts.length} taškai`;
+ $('#recName').value='Įrašas '+d.toLocaleDateString('lt-LT')+' '+d.toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'});
+ $('#recdlg').hidden=false;
+}
+function trackGpx(name,tr){
+ const x=s=>esc(s);
+ const pts=tr.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('\n');
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Zvyrkelis" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${x(name)}</name><time>${new Date(tr.t0).toISOString()}</time></metadata>\n<trk><name>${x(name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>`;
+}
+const trackFile=(name,tr)=>new File([trackGpx(name,tr)],'zvyrkelis_'+translit(name)+'.gpx',{type:'application/gpx+xml'});
+function storeTrack(name,tr){
+ let l=LS.get('tracks',[]);l.unshift({name,dist:tr.dist,t0:tr.t0,t1:tr.pts[tr.pts.length-1][3],pts:tr.pts});l=l.slice(0,10);
+ for(;;){try{localStorage.setItem('zv_tracks',JSON.stringify(l));break}catch(e){if(l.length<=1){toast('Telefone trūksta vietos įrašui – atsisiųstas tik GPX failas',6000);break}l.pop()}}
+ LS.set('recDraft',null);
+}
+async function recFinish(how){
+ const tr=REC.pending;if(!tr)return;const name=($('#recName').value||'Įrašas').trim();
+ if(how==='drop'){LS.set('recDraft',null);REC.pending=null;$('#recdlg').hidden=true;toast('Įrašas ištrintas');return}
+ storeTrack(name,tr);const f=trackFile(name,tr);
+ if(how==='share'){
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});}else{download(f);toast('Dalintis nepavyko – failas atsisiųstas')}}catch(e){if(e.name!=='AbortError')download(f)}
+ }else{download(f);toast('Įrašas išsaugotas: GPX failas – telefono „Atsisiuntimų“ aplanke, kopija – skiltyje „Mano“',6000)}
+ REC.pending=null;$('#recdlg').hidden=true;if(!$('#p-my').hidden)renderMy();
+}
+$('#recb').addEventListener('click',()=>{if(REC.on)recStop();else recStart()});
+
+/* ---------- automatinis perskaičiavimas nuklydus ---------- */
+function pickRejoin(O,fromCum,me,h){
+ let best=null,lastAt=-1e9;
+ for(let i=0;i<O.co.length;i++){
+  const at=O.cum[i];if(at<fromCum)continue;if(at>fromCum+15000)break;
+  if(at-lastAt<60&&i<O.co.length-1)continue;lastAt=at;
+  const p=O.co[i],d=hav(me,p);
+  const ang=h==null?0:angDiff(bearing(me,p),h);
+  const score=d*(1+(ang>100?3:ang/90))+(at-fromCum)*.15;
+  if(!best||score<best.score)best={i,score,d};
+ }
+ return best;
+}
+function joinRoutes(Ra,O,fi){
+ const nRa=Ra.co.length,co=Ra.co.concat(O.co.slice(fi+1));
+ const cum=[0];for(let i=1;i<co.length;i++)cum.push(cum[i-1]+hav(co[i-1],co[i]));
+ const segs=Ra.segs.map(s=>Object.assign({},s)).concat(O.segs.slice(fi).map(s=>Object.assign({},s,{i:s.i-fi+nRa-1,row:s.row+1e6})));
+ for(const s of segs)s.len=cum[s.i+1]-cum[s.i];
+ const gates=Ra.gates.concat(O.gates.filter(g=>g.j>fi).map(g=>({j:g.j-fi+nRa-1,at:cum[g.j-fi+nRa-1]})));
+ const total=cum[cum.length-1]||1;
+ return {key:O.key,L:O.L,alt:O.alt,co,cum,total,segs,gates,up:Ra.up+O.up*Math.max(0,(O.total-O.cum[fi])/O.total),turns:findTurns(co,cum,segs),joinNew:nRa-1,joinOrigAt:O.cum[fi]};
+}
+async function reroute(me,h,manual){
+ const N=S.nav;if(!N||!N.orig||N.rerouting)return;
+ N.rerouting=true;N.lastRe=Date.now();
+ $('#nvMain').textContent='Perskaičiuojamas maršrutas…';
+ const O=N.orig;
+ try{
+  const pick=pickRejoin(O,N.origDone||0,me,h);
+  if(!pick)throw new Error('Nerasta, kur grįžti į maršrutą');
+  const p=O.co[pick.i];
+  const gj=await brRoute(O.L,[{lat:me[1],lng:me[0]},{lat:p[1],lng:p[0]}],S.nogos,0);
+  if(S.nav!==N)return;
+  const Ra=analyze(gj,O.L,0);
+  const C=finalize(joinRoutes(Ra,O,pick.i));
+  N.R=C;N.idx=0;N.offSince=null;N.tKey=null;N.isOff=false;N.offRaw=null;
+  drawRoutes();drawEnv();
+  toast(`Maršrutas perskaičiuotas – į pradinį grįši po ${km(Ra.total)}`,5000);
+ }catch(e){
+  toast('Nepavyko perskaičiuoti maršruto'+(navigator.onLine===false?' – nėra interneto ryšio':'')+'. Bandysiu vėl po minutės.',6000);
+  N.lastRe=Date.now()+30000;
+ }finally{N.rerouting=false}
+}
+function onPos(pos){
+ const N=S.nav;if(!N)return;const R=N.R,c=pos.coords,me=[c.longitude,c.latitude];
+ if(!meM)meM=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'',html:ARROW,iconSize:[44,44],iconAnchor:[22,22]}),interactive:false,zIndexOffset:2000}).addTo(lyr.me);else meM.setLatLng([c.latitude,c.longitude]);
+ let best=Infinity,bi=N.idx,done=0,left=0,off=true;
+ if(R){
+  let m=nearLine(R,me,N.idx-60,N.idx+500);if(m.d>150)m=nearLine(R,me,0,R.co.length);
+  best=m.d;bi=m.i;N.idx=bi;done=R.cum[bi]+m.t*(R.cum[bi+1]-R.cum[bi]);left=Math.max(0,R.total-done);
+  /* GPS paklaida: blogas signalas nekeičia būsenos; įspėjimas tik po 6 s; grįžimas – kai < 35 m */
+  const acc=isFinite(c.accuracy)?c.accuracy:20,th=Math.max(60,Math.min(acc*1.5,120));
+  if(best<Math.max(40,acc))N.joined=true;
+  if(!N.joined)off=best>th;
+  else if(acc<=100){
+   if(best>th){if(!N.offRaw)N.offRaw=Date.now()}else N.offRaw=null;
+   if(N.isOff){if(best<Math.max(35,acc))N.isOff=false}
+   else if(N.offRaw&&Date.now()-N.offRaw>=6000)N.isOff=true;
+   off=!!N.isOff;
+  }else off=!!N.isOff;
+  /* pažanga pradiniame maršrute */
+  if(!off){
+   if(R===N.orig)N.origDone=Math.max(N.origDone||0,done);
+   else if(R.joinNew!=null&&bi>=R.joinNew)N.origDone=Math.max(N.origDone||0,R.joinOrigAt+(done-R.cum[R.joinNew]));
+  }
+  /* jei nuo naujo kelio vėl atsidūrei ant pradinio maršruto – grįžtam prie jo */
+  if(off&&N.orig&&R!==N.orig){
+   const O=N.orig,om=nearLine(O,me,0,O.co.length,(N.origDone||0)-50);
+   if(om.d<40){N.R=O;N.idx=om.i;N.origDone=Math.max(N.origDone||0,O.cum[om.i]);N.offSince=null;N.isOff=false;N.offRaw=null;drawRoutes();drawEnv();return onPos(pos)}
+  }
+ }
+ /* važiavimo kryptis: GPS kryptis -> judėjimas tarp taškų -> maršruto kryptis */
+ const spd=c.speed!=null&&isFinite(c.speed)?c.speed:null;
+ let h=null;
+ if(spd!=null&&spd>1.5&&c.heading!=null&&isFinite(c.heading))h=c.heading;
+ else if(N.prev&&hav(N.prev,me)>=10)h=bearing(N.prev,me);
+ if(h==null&&N.head==null&&R&&!off&&bi<R.co.length-1)h=bearing(R.co[bi],R.co[Math.min(R.co.length-1,bi+5)]);
+ if(!N.prev||hav(N.prev,me)>=10)N.prev=me;
+ if(h!=null){N.head=h;applyRot(h)}
+ N.pos=me;
+ recAdd(c);
+ if(R&&N.joined&&off&&!N.free){
+  if(!N.offSince)N.offSince=Date.now();
+  if(best>100&&Date.now()-N.offSince>3000&&Date.now()-(N.lastRe||0)>30000&&!N.rerouting)reroute(me,N.head);
+ }else if(R&&!off)N.offSince=null;
+ $('#nvSpd').textContent=spd!=null?Math.round(spd*3.6)+' km/h':'';
+ let t='',ct='';
+ if(R){
+  $('#navb').classList.toggle('off',off);$('#nvRe').hidden=!off;
+  const toStart=off&&done<1;
+  $('#nvMain').textContent=N.rerouting?'Perskaičiuojamas maršrutas…':off?(toStart||!N.joined?`Iki maršruto pradžios ${km(best)}`:`Nukrypai ${Math.round(best)} m${best>100?' – tuoj perskaičiuosiu':''}`):`Liko ${km(left)} · ~${hm(R.time*(left/R.total))}`;
+  const nx=R.secs.find(s=>s.end>done);
+  t=nx?(nx.start<=done?`Dabar: ${[...nx.rs][0]} (liko ${Math.round(nx.end-done)} m)`:`Po ${km(nx.start-done)}: ${[...nx.rs][0]} (${Math.max(10,Math.round(nx.end-nx.start))} m)`):'Sudėtingų ruožų priekyje nėra';
+  const nf_=(R.fuel||[]).find(f=>f.at>done);if(nf_)t+=` · Degalinė po ${km(nf_.at-done)}`;
+ }else{
+  $('#navb').classList.remove('off');$('#nvRe').hidden=true;
+  $('#nvMain').textContent='Važiavimas be maršruto';
+  t=settings.cams?'Rodomi greičio kamerų įspėjimai':'Kamerų įspėjimai išjungti nustatymuose';
+ }
+ if(settings.cams){
+  loadNear(me);
+  if(R&&!off){
+   const inAvg=(R.avg||[]).find(s=>s.at1<=done&&s.at2>done);
+   const nc=(R.cams||[]).find(c=>c.at>done-10),na=(R.avg||[]).find(s=>s.at1>done);
+   if(inAvg)ct=`Vidutinio greičio ruožas – liko ${km(inAvg.at2-done)}${inAvg.max?' ('+inAvg.max+' km/h)':''}`;
+   else if(nc&&nc.at-done<=1500&&(!na||nc.at<=na.at1))ct=`Kamera po ${Math.max(0,Math.round((nc.at-done)/10)*10)} m${nc.max?' ('+nc.max+' km/h)':''}`;
+   else if(na&&na.at1-done<=1500)ct=`Vid. greičio ruožas po ${Math.round((na.at1-done)/10)*10} m${na.max?' ('+na.max+' km/h)':''}`;
+   if(Date.now()-(S.env.camT||0)>CAM_TTL&&!N.camLoading){N.camLoading=true;loadCams(true).then(()=>{matchCams(R);drawCams(R)}).finally(()=>{if(S.nav)S.nav.camLoading=false})}
+  }else ct=camsByProximity(me,h);
+ }
+ camBadge(ct);
+ $('#nvNext').textContent=t;
+ if(R)showTurn(R,done,off);else $('#turn').hidden=true;
+ navView(me);
+ measure();
+}
+map.on('dragstart',()=>{const N=S.nav;if(N&&N.mode!=='head'&&N.follow){N.follow=false;$('#nvFollow').hidden=false}});
+addEventListener('resize',()=>{if(S.nav&&S.nav.mode==='head'){document.documentElement.style.setProperty('--dg',Math.ceil(Math.hypot(innerWidth,innerHeight))+'px');map.invalidateSize(false)}});
+
+/* ---------- paieška ir istorija ---------- */
+let sugT,sugFor=null,sugItems=[],sugHist=false;
+const HIST_N=6;
+function addHist(s){
+ if(!s||!isFinite(s.lat)||!isFinite(s.lng))return;
+ const name=s.name||(s.lat.toFixed(5)+', '+s.lng.toFixed(5));
+ let l=LS.get('hist',[]).filter(x=>!(x.name===name&&Math.abs(x.lat-s.lat)<.002&&Math.abs(x.lng-s.lng)<.002));
+ l.unshift({name,sub:s.sub||'',lat:+s.lat,lng:+s.lng});LS.set('hist',l.slice(0,HIST_N));
+}
+function showHist(inp){
+ sugFor=inp.id==='qA'?0:'end';
+ const l=LS.get('hist',[]);if(!l.length){hideSug();return}
+ sugItems=l;sugHist=true;showSug();
+}
+function onType(e){
+ const inp=e.target;sugFor=inp.id==='qA'?0:'end';clearTimeout(sugT);
+ const q=inp.value.trim();if(!q){showHist(inp);return}
+ if(q.length<3){hideSug();return}
+ sugHist=false;
+ const m=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+ if(m){sugItems=[{lat:+m[1],lng:+m[2],name:'',sub:'Koordinatės'}];showSug();return}
+ sugT=setTimeout(async()=>{
+  try{const b=map.getBounds();
+   const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=lt&q=${encodeURIComponent(q)}&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`);
+   const j=await r.json();
+   if(document.activeElement!==inp||inp.value.trim()!==q)return;
+   sugItems=j.map(x=>({lat:+x.lat,lng:+x.lon,name:x.name||x.display_name.split(',')[0],sub:x.display_name.split(',').slice(1,4).join(',').trim()}));sugHist=false;showSug();
+  }catch(e){hideSug()}
+ },650);
+}
+const CLOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px;opacity:.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function showSug(){const u=$('#sug');
+ if(!sugItems.length){u.innerHTML='<li><small>Nieko nerasta</small></li>';u.hidden=false;return}
+ u.innerHTML=(sugHist?'<li class="hh"><small>Neseniai ieškota</small></li>':'')+sugItems.map((s,i)=>`<li data-i="${i}" role="option">${sugHist?CLOCK:''}${esc(s.name||(s.lat+', '+s.lng))}${s.sub?`<small>${esc(s.sub)}</small>`:''}</li>`).join('')+(sugHist?'<li class="hh"><button type="button" data-hclr>Išvalyti istoriją</button></li>':'');
+ u.hidden=false}
+function hideSug(){$('#sug').hidden=true}
+function pickSug(s){hideSug();document.activeElement.blur();addHist(s);setPoint(sugFor,s,s.name);map.setView([s.lat,s.lng],Math.max(map.getZoom(),11))}
+$('#sug').addEventListener('pointerdown',e=>{
+ if(e.target.closest('[data-hclr]')){e.preventDefault();LS.set('hist',[]);hideSug();toast('Paieškos istorija išvalyta');return}
+ const li=e.target.closest('li[data-i]');if(!li)return;e.preventDefault();pickSug(sugItems[+li.dataset.i]);
+});
+for(const id of ['#qA','#qB']){const i=$(id);
+ i.addEventListener('input',onType);
+ i.addEventListener('focus',()=>{i.select();showHist(i)});
+ i.addEventListener('blur',()=>setTimeout(()=>{hideSug();fillInputs()},200));
+ i.addEventListener('keydown',e=>{if(e.key==='Enter'&&sugItems[0]&&!$('#sug').hidden){pickSug(sugItems[0])}});
+}
+
+/* ---------- veiksmai ---------- */
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['alt','det','my'].forEach(x=>$('#p-'+x).hidden=x!==t);if(t==='my')renderMy();if(t==='det')requestAnimationFrame(drawElev);if($('#sheet').dataset.s==='min'){$('#sheet').dataset.s='mid';setTimeout(measure,300)}}
+function openSet(){$('#sKey').value=settings.gkey;$('#sFuel').value=settings.fuel;$('#sNogo').value=settings.nogoR;$('#sRain').checked=settings.rain;$('#sCam').checked=settings.cams;$('#sNav').value=settings.navStart||'head';$('#modal').hidden=false}
+async function demo(){
+ busy(true);
+ try{
+  const g=async q=>{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=lt&countrycodes=lt&q=${encodeURIComponent(q)}`);const j=await r.json();if(!j[0])throw new Error(q);return {lat:+j[0].lat,lng:+j[0].lon,name:j[0].name}};
+  const a=await g('Priekulė, Klaipėdos rajonas');const b=await g('Šilutė');addHist(a);addHist(b);
+  pushHist();S.wps=[a,b];S.rw={};S.nogos=[];drawPts();fillInputs();computeAll();
+ }catch(e){busy(false);toast('Nepavyko rasti vietovės: '+e.message)}
+}
+function act(a,el){
+ const R=cur();
+ switch(a){
+  case 'mStart':popLL&&setPoint(0,popLL);break;
+  case 'mEnd':popLL&&setPoint('end',popLL);break;
+  case 'mVia':popLL&&insertVia(popLL);break;
+  case 'mNogo':popLL&&addNogo(popLL);break;
+  case 'rmVia':removeVia(+el.dataset.i);break;
+  case 'rmNogo':pushHist();S.nogos.splice(+el.dataset.i,1);drawPts();schedule();break;
+  case 'sel':S.sel=el.dataset.k;render();drawEnv();break;
+  case 'more':moreAlts();break;
+  case 'fit':if(R)fitB(L.latLngBounds(R.co.map(p=>[p[1],p[0]])));break;
+  case 'demo':demo();break;
+  case 'goSec':{const s=R&&R.secs[+el.dataset.k];if(!s)break;const pts=R.co.slice(s.i,s.j+1).map(p=>[p[1],p[0]]);fitB(L.latLngBounds(pts).pad(.6));if(innerWidth<900)$('#sheet').dataset.s='min';setTimeout(()=>{measure();L.popup().setLatLng(pts[0]).setContent(secHtml(R,s,+el.dataset.k)).openOn(map)},350);break}
+  case 'avoidSec':{const s=R&&R.secs[+el.dataset.k];if(!s)break;const m=R.co[Math.floor((s.i+s.j)/2)];const r=Math.min(1500,Math.max(80,(s.end-s.start)/2+40));pushHist();S.nogos.push({lat:m[1],lng:m[0],r:Math.round(r)});drawPts();schedule();toast('Ruožas pažymėtas kaip vengiamas – perskaičiuojama');break}
+  case 'gpx':if(R){download(gpxFile(R));toast('GPX failas atsisiųstas')}break;
+  case 'share':share();break;
+  case 'nav':startNav();break;
+  case 'free':startNav(true);break;
+  case 'lastNav':{const d=LS.get('lastNav',null);if(!d)break;const Lv=LV(d.Lid)||LEVELS[1];
+   const R=finalize(Object.assign({},d,{L:Lv,offline:true,segs:d.segs.map(s=>Object.assign({},s,{wl:s.wl||''}))}));
+   seq++;S.routes=[R];S.sel=R.key;S.wps=d.wps;S.rw={};S.err=null;fillInputs();render(true);drawEnv();tab('alt');toast('Paskutinis maršrutas atidarytas – spausk „Važiuoti“',4000);break}
+  case 'recSave':recFinish('save');break;
+  case 'recShare':recFinish('share');break;
+  case 'recDrop':recFinish('drop');break;
+  case 'draftSave':{const d=LS.get('recDraft',null);if(d&&d.pts&&d.pts.length>1)recAsk(d);break}
+  case 'draftDel':LS.set('recDraft',null);renderMy();break;
+  case 'trGpx':{const t=LS.get('tracks',[])[+el.dataset.i];if(t)download(trackFile(t.name,t));break}
+  case 'trShare':{const t=LS.get('tracks',[])[+el.dataset.i];if(!t)break;const f=trackFile(t.name,t);(async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:t.name});else download(f)}catch(e){}})();break}
+  case 'trShow':{const t=LS.get('tracks',[])[+el.dataset.i];if(!t)break;lyr.imp.clearLayers();const ll=t.pts.map(p=>[p[0],p[1]]);L.polyline(ll,{color:'#1971c2',weight:5,opacity:.85}).addTo(lyr.imp);fitB(L.latLngBounds(ll));break}
+  case 'trRoute':{const t=LS.get('tracks',[])[+el.dataset.i];if(t)importGpx(trackFile(t.name,t));break}
+  case 'trDel':{const l=LS.get('tracks',[]);l.splice(+el.dataset.i,1);LS.set('tracks',l);renderMy();break}
+  case 'copyLink':copy(shareLink()).then(ok=>toast(ok?'Nuoroda nukopijuota':'Nepavyko nukopijuoti'));break;
+  case 'save':{if(!R)break;const list=LS.get('saved',[]);list.unshift({name:routeName(R),date:new Date().toLocaleDateString('lt-LT'),km:km(R.total),lvl:R.L.name,w:viewList(),n:S.nogos,l:R.L.id});LS.set('saved',list.slice(0,50));toast('Išsaugota skiltyje „Mano“');break}
+  case 'rev':pushHist();S.wps.reverse();for(const k in S.rw)S.rw[k].reverse();drawPts();fillInputs();schedule();break;
+  case 'load':{const r=LS.get('saved',[])[+el.dataset.i];if(!r)break;pushHist();S.wps=r.w;S.rw={};S.nogos=r.n||[];S.sel=r.l+'-0';drawPts();fillInputs();computeAll();tab('alt');break}
+  case 'del':{const list=LS.get('saved',[]);list.splice(+el.dataset.i,1);LS.set('saved',list);renderMy();break}
+  case 'imp':$('#fImp').click();break;
+  case 'install':if(instEv){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;renderMy()})}break;
+  case 'openSet':openSet();break;
+  case 'closeSet':$('#modal').hidden=true;break;
+  case 'saveSet':{const old=settings.gkey;settings.gkey=$('#sKey').value.trim();settings.fuel=Math.max(10,+$('#sFuel').value||250);settings.nogoR=Math.max(30,+$('#sNogo').value||200);settings.rain=$('#sRain').checked;settings.cams=$('#sCam').checked;settings.navStart=$('#sNav').value==='north'?'north':'head';if(settings.cams)loadCams(true).then(()=>{drawEnv();renderDet()});LS.set('settings',settings);$('#modal').hidden=true;
+   if(settings.gkey&&settings.gkey!==old)googleLayers().then(ok=>{if(ok){setBase('Google hibridinis');LS.set('base','Google hibridinis');toast('Google žemėlapiai įjungti – pasirink sluoksnį viršuje dešinėje')}});
+   S.routes.forEach(finalize);render();drawEnv();break}
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.closest('.leaflet-popup'))return;
+ act(b.dataset.act,b);
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+$('#handle').addEventListener('click',()=>{const s=$('#sheet');s.dataset.s=s.dataset.s==='min'?'mid':s.dataset.s==='mid'?'max':'min';setTimeout(measure,300)});
+$('#bUndo').addEventListener('click',undo);
+$('#bClear').addEventListener('click',()=>{pushHist();S.wps=[null,null];S.rw={};S.nogos=[];S.routes=[];S.sel=null;S.err=null;lyr.imp.clearLayers();drawPts();fillInputs();render();drawEnv()});
+$('#bSet').addEventListener('click',openSet);
+$('#bSwap').addEventListener('click',()=>act('rev'));
+$('#bLoc').addEventListener('click',()=>{
+ if(!navigator.geolocation){toast('GPS nepalaikomas');return}
+ busy(true);navigator.geolocation.getCurrentPosition(p=>{busy(false);const ll={lat:p.coords.latitude,lng:p.coords.longitude};setPoint(0,ll);map.setView([ll.lat,ll.lng],12)},e=>{busy(false);toast(e.code===1?'Neleista naudoti vietos. Atidaryk programą per https ir leisk naudoti vietą.':'Nepavyko nustatyti vietos')},{enableHighAccuracy:true,timeout:15000});
+});
+$('#nvStop').addEventListener('click',()=>{const r=REC.on;if(r){REC.on=false;recUi()}stopNav();if(r){const tr={pts:REC.pts,dist:REC.dist,t0:REC.t0};if(tr.pts.length<2){LS.set('recDraft',null);toast('Įrašas per trumpas – neišsaugotas')}else{LS.set('recDraft',tr);recAsk(tr)}}});
+$('#nvFollow').addEventListener('click',()=>{const N=S.nav;if(!N)return;N.follow=true;$('#nvFollow').hidden=true;if(N.pos)navView(N.pos)});
+$('#nvMode').addEventListener('click',()=>{const N=S.nav;if(!N)return;setNavMode(N.mode==='head'?'north':'head')});
+function navZoom(d){const N=S.nav;if(!N)return;N.zoom=Math.max(8,Math.min(19,Math.round(map.getZoom())+d));LS.set('navZoom',N.zoom);N.progZ=true;map.setZoom(N.zoom,{animate:false});N.progZ=false;N.pinch=false;if(N.pos)navView(N.pos,false)}
+/* pirštais pakeistą mastelį navigacija toliau išlaiko */
+map.on('zoomstart',()=>{const N=S.nav;if(N&&!N.progZ)N.pinch=true});
+map.on('zoomend',()=>{const N=S.nav;if(N)N.pinch=false;if(N&&!N.progZ){const z=Math.round(map.getZoom());if(z!==N.zoom){N.zoom=z;LS.set('navZoom',z)}}});
+$('#nvZi').addEventListener('click',()=>navZoom(1));
+$('#nvZo').addEventListener('click',()=>navZoom(-1));
+$('#nvRe').addEventListener('click',()=>{const N=S.nav;if(!N||!N.pos)return;N.joined=true;N.lastRe=0;reroute(N.pos,N.head,true)});
+$('#fImp').addEventListener('change',e=>{const f=e.target.files[0];if(f)importGpx(f);e.target.value=''});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+document.addEventListener('visibilitychange',async()=>{if(S.nav&&document.visibilityState==='visible'&&navigator.wakeLock){try{S.nav.wl=await navigator.wakeLock.request('screen')}catch(e){}}});
+addEventListener('resize',measure);
+
+/* ---------- įdiegimas (PWA) ---------- */
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!$('#p-my').hidden)renderMy();if(!LS.get('instHint',false)){LS.set('instHint',true);toast('Programėlę galima įdiegti: skiltis „Mano“ → „Įdiegti programėlę telefone“',7000)}});
+addEventListener('appinstalled',()=>{instEv=null;toast('Žvyrkelis įdiegtas – rasi jį tarp programėlių')});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- paleidimas ---------- */
+(async()=>{
+ const want=LS.get('base','OpenStreetMap');
+ setBase(base[want]?want:'OpenStreetMap');
+ if(settings.gkey){const ok=await googleLayers();if(ok)setBase(base[want]?want:'Google hibridinis')}
+ if(location.protocol==='file:')toast('Atidaryta kaip failas: kai kurie žemėlapiai ir GPS gali neveikti. Geriausia – patalpinti per https (žr. instrukciją).',8000);
+ render();drawPts();
+ if(loadHash()){drawPts();fillInputs();computeAll()}
+ setTimeout(measure,50);
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Žvyrkelis – moto maršrutai",
+  "short_name": "Žvyrkelis",
+  "description": "Motociklo maršrutai žvyrkeliais ir miško keliukais",
+  "lang": "lt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16261d",
+  "theme_color": "#16261d",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
