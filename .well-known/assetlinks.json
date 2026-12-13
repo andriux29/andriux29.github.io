@@ -1,0 +1,1 @@
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "lt.zvyrkelis.app", "sha256_cert_fingerprints": ["4B:CD:AB:6A:4F:EA:B5:2C:8D:A0:44:8E:A0:7C:8D:8B:E4:E3:60:B0:F9:34:51:2B:B7:78:58:F3:CA:4A:EF:26"]}}]
