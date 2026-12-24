@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orai ir ešerių kibimas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4f70">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ešeriai">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rami, informatyvi, kaip geras sinoptiko biuletenis + žvejo užrašų knygelė
+   IDEA: kelių orų modelių „konsensuso" lapas ir asmeninis žvejybos žurnalas, kuris mokosi
+   PICTURE: didelis aktyvumo balas, valandinė aktyvumo juosta, slėgio tendencija
+   COLOUR/TYPE: ledinis fonas, šalta mėlyna, šilta oranžinė; Schibsted Grotesk
+   LAYOUT: paieška ir skirtukai viršuje; matuoti orai atskirti nuo įvertinto aktyvumo */
+:root{color-scheme:light dark;--bg:light-dark(#f2f5f7,#0e171d);--card:light-dark(#fff,#16232b);--ink:light-dark(#13202a,#e6edf1);--mut:light-dark(#5d6d78,#93a4ae);--line:light-dark(#dde4e9,#25343e);--warm:#e2892f;--cold:#3a86c8;--acc:light-dark(#1d4f70,#7cb8e0);--ok:#2f9e6a;--mid:#d1a02a;--low:#cc5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.search{position:relative;display:flex;gap:8px}
+.search input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}
+.btn.sm{min-height:36px;padding:5px 11px;font-size:14px}
+.btn.dan{color:var(--low)}
+.sug{position:absolute;top:52px;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:5;overflow:hidden;box-shadow:0 8px 24px #0002}
+.sug button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:11px 14px;min-height:44px;cursor:pointer}
+.sug button:hover,.sug button.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.sug small{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.chips button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 13px;min-height:36px;cursor:pointer}
+.chips button.fav{border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+.chips button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 18px;position:sticky;top:0;background:var(--bg);z-index:4}
+.tabs a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+.tabs a.on{color:var(--ink);border-color:var(--acc)}
+.top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.top .wide{grid-column:1/-1}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);margin:26px 0 8px;display:flex;gap:8px;align-items:center}
+.lbl:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c,var(--acc))}
+.fs{font-size:clamp(44px,8vw,64px);font-weight:700;line-height:1;white-space:nowrap}.fs small{font-size:.4em;color:var(--mut);font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right}
+.fb{display:inline-grid;place-items:center;min-width:40px;height:30px;border-radius:8px;color:#fff;font-weight:700;font-size:14px;justify-self:end}
+.hint{font-size:14px;color:var(--mut);margin:-4px 0 10px}
+.small{font-size:13px;color:var(--mut)}
+.fd{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.why{list-style:none;padding:0;margin:10px 0 0;font-size:14px;display:grid;gap:6px}
+.why li{display:grid;grid-template-columns:44px 1fr;gap:8px}.dv{font-weight:700;text-align:right}
+.why small{display:block;color:var(--mut)}
+.tg{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tg.M{background:color-mix(in srgb,var(--cold) 18%,transparent);color:var(--acc)}
+.tg.H{background:color-mix(in srgb,var(--mut) 18%,transparent);color:var(--mut)}
+.tg.A{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.now .place{font-weight:700;font-size:20px;line-height:1.2}
+.now .t{font-size:clamp(48px,8vw,64px);font-weight:700;line-height:1;margin:10px 0 4px;white-space:nowrap}
+.now dd{white-space:nowrap}
+.fig{position:relative;min-height:240px}.fig.s{min-height:190px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+h2{font-size:20px;margin:28px 0 10px}
+.days{display:grid;gap:6px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.day>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:86px 40px minmax(0,1fr) 64px 86px 44px 12px;gap:10px;align-items:center;width:100%;padding:10px 14px;cursor:pointer;min-height:56px}
+.day>button:focus-visible{outline:2px solid var(--acc);border-radius:12px}
+.dn b{display:block;font-size:15px}.dn span{font-size:13px;color:var(--mut)}
+.bar{position:relative;height:22px;margin-inline:34px}
+.bar .tr{position:absolute;top:9px;height:4px;left:0;right:0;background:var(--line);border-radius:4px}
+.bar .sp{position:absolute;top:5px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.bar .rg{position:absolute;top:7px;height:8px;border-radius:5px;background:linear-gradient(90deg,var(--cold),var(--warm))}
+.bar .lo,.bar .hi{position:absolute;top:-1px;font-size:13px;white-space:nowrap;font-weight:600}
+.pr{font-size:14px;text-align:right;white-space:nowrap;color:var(--cold)}
+.wd{font-size:13px;text-align:right;color:var(--mut);white-space:nowrap}
+.cf{width:10px;height:10px;border-radius:50%;justify-self:end}
+.det{display:none;padding:0 14px 14px}
+.day.open .det{display:block}
+.det p{font-size:14px;color:var(--mut);margin:4px 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+tr.avg td{font-weight:700}
+.note{font-size:13px;color:var(--mut);margin-top:22px;line-height:1.6}
+.msg{padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.load{animation:p 1.2s infinite}@keyframes p{50%{opacity:.4}}
+.wk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wk .card.best{border:2px solid var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.grid2 .span2{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:44px;width:100%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.trip{display:grid;gap:6px}
+.trip .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.cmp{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.cmp b{font-size:18px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:22px}
+.stat span{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.load{animation:none}}
+@media(max-width:720px){.top,.wk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.bar{margin-inline:28px}.day>button{grid-template-columns:56px 30px minmax(0,1fr) 42px 10px;gap:7px;padding:10px}.wd,.pr{display:none}.dn b{font-size:14px}.grid2{grid-template-columns:minmax(0,1fr)}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Orai ir ešerių kibimas</h1>
+  <p class="sub">Tikslios vietos orų prognozė iš 7 orų modelių (ECMWF, DWD ICON, NOAA GFS, MET Norway, Météo-France, UK Met Office, GEM) ir ešerių aktyvumo įvertis, kuris mokosi iš jūsų žvejybų.</p>
+  <form class="search" id="f" autocomplete="off">
+    <input id="q" type="search" placeholder="Vietovė arba koordinatės, pvz. Molėtai ar 55.23, 25.42" aria-label="Vietovės paieška">
+    <button type="button" class="btn" id="gps">GPS</button>
+    <button type="button" class="btn pri" id="inst" hidden>Įdiegti</button>
+    <div class="sug" id="sug" hidden></div>
+  </form>
+  <div class="chips" id="chips"></div>
+  <nav class="tabs" id="tabs">
+    <a href="#prognoze" data-t="prognoze">Prognozė</a><a href="#savaitgalis" data-t="savaitgalis">Savaitgalis</a><a href="#dienorastis" data-t="dienorastis">Dienoraštis</a><a href="#statistika" data-t="statistika">Statistika ir vietos</a>
+  </nav>
+  <section id="t-prognoze"><div id="out"><div class="msg load">Kraunama prognozė…</div></div></section>
+  <section id="t-savaitgalis" hidden><div id="wkOut"><div class="msg load">Kraunama…</div></div></section>
+  <section id="t-dienorastis" hidden><div id="dia"></div></section>
+  <section id="t-statistika" hidden><div id="st"></div></section>
+  <p class="note">Orų duomenys: Open-Meteo (atviri nacionalinių meteorologijos tarnybų modeliai; praeities valandos – modelių analizė, ne stočių matavimai; senesnės nei ~3 mėn. žvejybos – ERA5 reanalizė). Ešerių aktyvumo balas – <b>įvertis, ne matavimas</b>: jį sudaro skaidrios taisyklės, kurių kryptis paremta ešerių biologija arba žvejų patirtimi, o balų dydžiai yra prielaidos. Žymos: <span class="tg M">Mokslas</span> – kryptį patvirtina tyrimai, <span class="tg H">Hipotezė</span> – tikėtina, bet neįrodyta, <span class="tg A">Jūsų duomenys</span> – išmokta iš dienoraščio. Vandens temperatūros, ledo ir drumstumo programa nemato.</p>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+/* ---------- konstantos ir pagalbinės ---------- */
+const MODELS=[
+ ["ecmwf_ifs025","ECMWF (Europa)"],["icon_seamless","DWD ICON (Vokietija)"],["gfs_seamless","NOAA GFS (JAV)"],
+ ["metno_seamless","MET Norway"],["meteofrance_seamless","Météo-France"],["ukmo_seamless","UK Met Office"],["gem_seamless","GEM (Kanada)"]];
+const VARS=["temperature_2m_max","temperature_2m_min","precipitation_sum","snowfall_sum","wind_speed_10m_max","wind_gusts_10m_max","weather_code"];
+const HV="pressure_msl,temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,relative_humidity_2m,weather_code";
+const QUICK=[["Vilnius",54.6872,25.2797],["Kaunas",54.8985,23.9036],["Klaipėda",55.7033,21.1443],["Šiauliai",55.9349,23.3137],["Panevėžys",55.7348,24.3575],["Palanga",55.9175,21.0686],["Nida",55.3039,21.0058],["Druskininkai",54.0167,23.9667],["Utena",55.4979,25.5992]];
+const DOW=["Sk","Pr","An","Tr","Kt","Pn","Še"],DOWL=["Sekmadienis","Pirmadienis","Antradienis","Trečiadienis","Ketvirtadienis","Penktadienis","Šeštadienis"];
+const MON=["sau","vas","kov","bal","geg","bir","lie","rgp","rgs","spa","lap","gru"];
+const MONL=["Sausis","Vasaris","Kovas","Balandis","Gegužė","Birželis","Liepa","Rugpjūtis","Rugsėjis","Spalis","Lapkritis","Gruodis"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r1=v=>v==null||isNaN(v)?"–":(Math.round(v*10)/10).toLocaleString("lt-LT");
+const r0=v=>v==null||isNaN(v)?"–":Math.round(v);
+const sg=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+r1(Math.abs(v));
+const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pad2=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const pdt=s=>{const [a,b]=s.split("T");const [y,m,d]=a.split("-").map(Number);const [h,mi]=(b||"0:0").split(":").map(Number);return new Date(y,m-1,d,h||0,mi||0)};
+const dec=s=>s?(+s.slice(11,13))+(+s.slice(14,16))/60:null;
+const hhmm=h=>{if(h==null)return"–";const m=Math.round((((h%24)+24)%24)*60);return pad2(Math.floor(m/60)%24)+":"+pad2(m%60)};
+const hm=s=>s?s.slice(11,16):"–";
+const col=s=>s>=8?"#2f9e6a":s>=6?"#79b04a":s>=4?"#d1a02a":s>=2.5?"#d97a35":"#cc5a3c";
+const lvl=s=>s>=8?"Labai aukštas":s>=6?"Aukštas":s>=4?"Vidutinis":"Žemas";
+const TAGN={M:"Mokslas",H:"Hipotezė",A:"Jūsų duomenys"};
+const tag=t=>`<span class="tg ${t}">${TAGN[t]}</span>`;
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+function wdesc(c){if(c==null)return"–";if(c===0)return"Giedra";if(c<=2)return"Mažai debesuota";if(c===3)return"Debesuota";if(c<=48)return"Rūkas";if(c<=57)return"Dulksna";if(c<=67)return c>=66?"Lijundra":"Lietus";if(c<=77)return"Sniegas";if(c<=82)return"Liūtys";if(c<=86)return"Snieguotos liūtys";return"Perkūnija"}
+function kind(c){if(c==null)return"cloud";if(c===0)return"sun";if(c<=2)return"part";if(c===3)return"cloud";if(c<=48)return"fog";if(c<=67||(c>=80&&c<=82))return"rain";if(c<=77||c===85||c===86)return"snow";return"storm"}
+function icon(c,s=34){const k=kind(c);const sun='<circle cx="13" cy="13" r="6" fill="#f2b632"/>';
+ const cl=(x,y,f)=>`<path d="M${x} ${y+12}h17a6 6 0 0 0 0-12 8 8 0 0 0-15-1 5.5 5.5 0 0 0-2 13z" fill="${f}"/>`;
+ let b="";
+ if(k==="sun")b='<circle cx="17" cy="17" r="7" fill="#f2b632"/><g stroke="#f2b632" stroke-width="2.2" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return`<line x1="${17+11*Math.cos(r)}" y1="${17+11*Math.sin(r)}" x2="${17+14*Math.cos(r)}" y2="${17+14*Math.sin(r)}"/>`}).join("")+'</g>';
+ else if(k==="part")b=sun+cl(7,14,"#b9c6cf");
+ else if(k==="cloud")b=cl(5,10,"#9fb0bc");
+ else if(k==="fog")b=cl(5,6,"#aab7c0")+'<g stroke="#aab7c0" stroke-width="2" stroke-linecap="round"><line x1="6" y1="25" x2="28" y2="25"/><line x1="9" y1="29" x2="25" y2="29"/></g>';
+ else if(k==="rain")b=cl(5,6,"#8a9daa")+'<g stroke="#3a86c8" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="24" x2="9" y2="29"/><line x1="17" y1="24" x2="15" y2="29"/><line x1="23" y1="24" x2="21" y2="29"/></g>';
+ else if(k==="snow")b=cl(5,6,"#9fb0bc")+'<g fill="#7fb6e3"><circle cx="10" cy="26" r="2"/><circle cx="17" cy="29" r="2"/><circle cx="24" cy="26" r="2"/></g>';
+ else b=cl(5,6,"#6f8291")+'<path d="M18 20l-5 7h4l-2 6 6-8h-4l2-5z" fill="#f2b632"/>';
+ return`<svg width="${s}" height="${s}" viewBox="0 0 34 34" aria-label="${wdesc(c)}">${b}</svg>`}
+
+/* mėnulis ir saulė */
+function moon(dt){const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853;
+ const t=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),12).getTime();
+ let p=((t-ref)/864e5/syn)%1;if(p<0)p+=1;
+ const names=["Jaunatis","Augantis pjautuvas","Priešpilnis","Augantis mėnulis","Pilnatis","Dylantis mėnulis","Delčia","Dylantis pjautuvas"];
+ return{p,age:p*syn,ill:Math.round((1-Math.cos(2*Math.PI*p))/2*100),name:names[Math.round(p*8)%8]}}
+function moonIcon(p,s=28){const r=12,c=14,rx=Math.abs(Math.cos(2*Math.PI*p))*r;let d;
+ if(p<0.5)d=`M${c},${c-r}A${r},${r} 0 0 1 ${c},${c+r}A${rx},${r} 0 0 ${p<0.25?0:1} ${c},${c-r}Z`;
+ else d=`M${c},${c-r}A${r},${r} 0 0 0 ${c},${c+r}A${rx},${r} 0 0 ${p>0.75?1:0} ${c},${c-r}Z`;
+ return`<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true" style="vertical-align:middle"><circle cx="${c}" cy="${c}" r="${r}" fill="color-mix(in srgb,var(--mut) 30%,transparent)"/><path d="${d}" fill="#f3e3a1"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--mut)" stroke-width=".8"/></svg>`}
+function sunCalc(d,lat,lon){const rad=Math.PI/180,N=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+ const decl=23.44*Math.sin(rad*360/365*(N-81)),B=rad*360/365*(N-81),eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+ const cosH=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(decl*rad))/(Math.cos(lat*rad)*Math.cos(decl*rad));
+ if(cosH>1||cosH<-1)return null;const H=Math.acos(cosH)/rad/15;
+ const tz=-new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTimezoneOffset()/60;
+ const noon=12-lon/15-eot/60+tz;return[noon-H,noon+H]}
+const DIRS=["Š","ŠR","R","PR","P","PV","V","ŠV"];
+const dirName=a=>a==null?"–":DIRS[Math.round(a/45)%8];
+
+/* ---------- saugykla ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast("Nepavyko išsaugoti naršyklėje – pasidarykite atsarginę kopiją!");return false}}};
+let diary=LS.get("perch-diary-v1",[]),locs=LS.get("perch-locs-v1",[]);
+const saveDiary=()=>LS.set("perch-diary-v1",diary),saveLocs=()=>LS.set("perch-locs-v1",locs);
+try{navigator.storage?.persist?.()}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const km=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return R*Math.hypot(x,y)};
+const nearLoc=(lat,lon)=>locs.map(l=>[l,km(lat,lon,l.lat,l.lon)]).filter(x=>x[1]<=3).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
+
+let place=LS.get("lt-oru-vieta",null)||{name:"Vilnius",lat:54.6872,lon:25.2797,admin:"Vilniaus apskritis"};
+let D=null;
+
+/* ---------- valandiniai duomenys ir požymiai ---------- */
+function mkH(j,lat,lon){const h=j.hourly||{},t=h.time||[],dd=j.daily||{},sun={};
+ (dd.time||[]).forEach((d,i)=>{const a=dec(dd.sunrise?.[i]),b=dec(dd.sunset?.[i]);if(a!=null&&b!=null)sun[d]=[a,b]});
+ return t.map((s,i)=>{const dt=pdt(s),date=s.slice(0,10);
+  return{iso:s,dt,date,hr:+s.slice(11,13),p:h.pressure_msl?.[i]??null,T:h.temperature_2m?.[i]??null,w:h.wind_speed_10m?.[i]??null,wd:h.wind_direction_10m?.[i]??null,g:h.wind_gusts_10m?.[i]??null,cc:h.cloud_cover?.[i]??null,pr:h.precipitation?.[i]??null,rh:h.relative_humidity_2m?.[i]??null,code:h.weather_code?.[i]??null,sun:sun[date]||sunCalc(dt,lat,lon)}})}
+function feat(H,i){const h=H[i];if(!h||h.p==null)return null;
+ const v=(k,f)=>{const x=H[i+k];return x&&x[f]!=null?x[f]:null};
+ const dP=k=>{const x=v(-k,"p");return x==null?null:h.p-x};
+ const mean=(a,b,f)=>i+a<0?null:avg(H.slice(i+a,i+b+1).map(x=>x[f]));
+ const T24=mean(-23,0,"T"),T48=mean(-47,-24,"T"),T72=mean(-71,-48,"T");
+ const ps=H.slice(Math.max(0,i-72),i+1).map(x=>x.p).filter(x=>x!=null);
+ const ts=[T24,T48,T72].filter(x=>x!=null);
+ return{p:h.p,dp3:dP(3),dp6:dP(6),dp12:dP(12),dp24:dP(24),dp48:dP(48),dp72:dP(72),dpn24:v(24,"p")!=null?v(24,"p")-h.p:null,
+  T:h.T,dT24:T24!=null&&T48!=null?T24-T48:null,w:h.w,g:h.g,wd:h.wd,w6:v(-6,"w"),cc:h.cc,pr:h.pr,rh:h.rh,code:h.code,
+  pr72:ps.length>=48?Math.max(...ps)-Math.min(...ps):null,tr72:ts.length===3?Math.max(...ts)-Math.min(...ts):null,
+  hr:h.hr+0.5,sr:h.sun?.[0]??null,ss:h.sun?.[1]??null,month:h.dt.getMonth(),moon:moon(h.dt)}}
+
+/* ---------- ešerių aktyvumo modelis ---------- */
+const SEAS=[-0.5,-0.5,0.5,-0.5,0.5,0.5,0,0,1,1,0.5,0];
+const SEASW=["Žiemos vidurys: vanduo šalčiausias, medžiagų apykaita lėta.","Vėlyva žiema: lėta medžiagų apykaita, po ledu gali mažėti deguonies.","Paskutinis ledas: prieš nerštą ešeriai maitinasi aktyviau.","Nerštas (vanduo ~7–12 °C) – kibimas nepastovus.","Po neršto maitinimasis atsigauna.","Šiltas vanduo – aktyvus maitinimasis.","Karštis – aktyvumas labiau ryte ir vakare.","Karštis – aktyvumas labiau ryte ir vakare.","Vėstantis vanduo: ešeriai būriuojasi ir aktyviai maitinasi.","Vėstantis vanduo: ešeriai būriuojasi ir aktyviai maitinasi.","Vanduo šąla – aktyvumas palaipsniui mažėja.","Ankstyvasis ledas dažnai geras; šaltas atviras vanduo – vidutiniškai."];
+function score(f,pm){if(!f)return null;
+ const C=[],add=(v,t,lab,why)=>C.push({v,t,lab,why});let light="day";
+ if(f.sr!=null&&f.ss!=null){const t=f.hr;
+  if(t<f.sr-0.75||t>f.ss+0.75){light="night";add(-3,"M","Naktis","Ešeriai – regėjimu besimaitinantys dienos plėšrūnai; naktį aktyvumas labai mažas.")}
+  else if(Math.abs(t-f.sr)<=1.5||Math.abs(t-f.ss)<=1.5){light="twi";add(1.5,"M","Ryto / vakaro valandos","Tyrimai rodo ešerių maitinimosi pikus ryte ir vakare, keičiantis apšvietimui.")}
+  else add(0,"M","Dienos vidurys","Vidutinis dienos aktyvumas.")}
+ if(light==="day"&&f.cc!=null){if(f.cc>=75)add(0.5,"H","Apsiniaukę dieną",`Debesuotumas ${r0(f.cc)} %: mažesnis apšvietimas gali prailginti aktyvų maitinimąsi.`);
+  else if(f.cc<=25&&f.month>=2&&f.month<=8)add(-0.5,"H","Ryški saulė",`Debesuotumas ${r0(f.cc)} %: skaidriame vandenyje ešeriai dieną dažnai traukiasi gilyn.`)}
+ add(SEAS[f.month],"M","Sezonas: "+MONL[f.month].toLowerCase(),SEASW[f.month]);
+ if(f.dp24!=null){const a24=Math.abs(f.dp24),a6=Math.abs(f.dp6??0);
+  if(a6>3||a24>10)add(-1.5,"H","Greitas slėgio pokytis",`${sg(f.dp6)} hPa per 6 val., ${sg(f.dp24)} per 24 val. – staigi orų permaina. Tyrimų išvados apie slėgį prieštaringos.`);
+  else if(a24>7)add(-0.8,"H","Ryškus slėgio pokytis",`${sg(f.dp24)} hPa per 24 val.`);
+  else if(f.dp24<=-3&&f.dp6!=null&&f.dp6<=-0.5&&f.dp6>=-2.5)add(0.5,"H","Lėtai krentantis slėgis",`${sg(f.dp24)} hPa per 24 val. Hipotezė: prieš orų permainą žuvys kartais suaktyvėja.`);
+  else if(a24<=3&&a6<=1.5)add(0.8,"H","Stabilus slėgis",`${sg(f.dp24)} hPa per 24 val.`);
+  else add(0,"H","Vidutinis slėgio pokytis",`${sg(f.dp24)} hPa per 24 val.`)}
+ else add(0,"H","Slėgio tendencija nežinoma","Trūksta ankstesnių valandų duomenų.");
+ if(f.pr72!=null){if(f.pr72<6&&(f.tr72??0)<4)add(0.5,"H","Kelias dienas stabilūs orai",`Slėgis per 72 val. svyravo tik ${r0(f.pr72)} hPa.`);
+  else if(f.pr72>15)add(-0.5,"H","Nepastovūs orai per 72 val.",`Slėgis per 72 val. svyravo ${r0(f.pr72)} hPa.`)}
+ if(f.dT24!=null){const t=f.dT24,cold=[9,10,11,0,1,2].includes(f.month);
+  if(t<=-5)add(cold?-1:-0.6,"M","Staigus atšalimas",`Paros vid. oro temperatūra ${sg(t)}°. Staigus vandens atšalimas mažina žuvų aktyvumą; oras – tik netiesioginis vandens rodiklis.`);
+  else if(t>=2&&t<=6&&cold)add(0.4,"H","Atšilimas šaltuoju sezonu",`${sg(t)}° per parą.`);
+  else if(Math.abs(t)<=2)add(0.3,"H","Stabili temperatūra",`${sg(t)}° per parą.`);
+  else add(0,"H","Temperatūros pokytis",`${sg(t)}° per parą.`)}
+ if(f.w!=null){const w=f.w;
+  if(w<1.5)add(-0.2,"H","Beveik štilis",`${r1(w)} m/s – lygiame skaidriame vandenyje ešeriai atsargesni.`);
+  else if(w<=6)add(0.5,"H","Silpnas–vidutinis vėjas",`${r1(w)} m/s – bangavimas mažina apšvietimą ir maišo vandenį.`);
+  else if(w<=9)add(0,"H","Vidutinis vėjas",`${r1(w)} m/s.`);
+  else if(w<=12)add(-0.8,"H","Stiprokas vėjas",`${r1(w)} m/s – sunkiau valdyti masalą ir jausti kibimą.`);
+  else add(-1.8,"H","Stiprus vėjas",`${r1(w)} m/s.`);
+  if(f.g!=null&&f.g>15)add(-0.5,"H","Stiprūs gūsiai",`Iki ${r0(f.g)} m/s.`)}
+ if(f.wd!=null)add(0,"H",`Vėjo kryptis: ${dirName(f.wd)}`,"Bazinis modelis kryptį vertina neutraliai – jos poveikis priklauso nuo telkinio krantų. Jūsų dienoraštis gali tai išmokti.");
+ if(f.code!=null&&f.code>=95)add(-1,"H","Perkūnija","Nesaugu ir nepastovu.");
+ else if(f.pr!=null){if(f.pr>2)add(-0.6,"H","Smarkūs krituliai",`${r1(f.pr)} mm/val.`);else if(f.pr>=0.1&&(f.cc??0)>70)add(0.2,"H","Nedideli krituliai, apsiniaukę","Mažesnis apšvietimas.")}
+ if(f.dp6!=null&&f.dp6<-2&&f.w6!=null&&f.w!=null&&f.w-f.w6>3)add(-0.8,"H","Derinys: artėja frontas","Slėgis greitai krenta ir stiprėja vėjas.");
+ if(f.dp24!=null&&f.dp24>6&&(f.cc??100)<30&&(f.dT24??0)<-3)add(-0.8,"H","Derinys: giedra po fronto","Kylantis slėgis, giedra ir atšalimas – dažnai pasyvus kibimas.");
+ if(f.dp24!=null&&Math.abs(f.dp24)<3&&(f.cc??0)>70&&f.w!=null&&f.w>=2&&f.w<=7&&light!=="night")add(0.5,"H","Derinys: stabilu, apsiniaukę, nedidelis vėjas","Dažnai minimos palankios sąlygos.");
+ const m=f.moon,dn=Math.min(m.age,29.53-m.age),df=Math.abs(m.age-14.77);
+ add(dn<=1.5||df<=1.5?0.2:0,"H","Mėnulis: "+m.name.toLowerCase(),`Apšviesta ${m.ill} %. Antraeilis veiksnys – patikimų įrodymų ešeriams nėra.`);
+ const base=clamp(5+C.reduce((s,c)=>s+c.v,0),1,10);let adj=0;
+ if(pm&&pm.on){adj=pm.adjust(f);if(Math.abs(adj)>=0.05)C.push({v:adj,t:"A",lab:"Asmeninė pataisa",why:pm.note})}
+ return{s:clamp(base+adj,1,10),base,adj,C,light}}
+
+/* ---------- dienoraščio rezultatai ir asmeninis modelis ---------- */
+const ACT={aktyvus:8,vidutinis:5,pasyvus:2},ACTN={aktyvus:"Aktyvios",vidutinis:"Vidutiniškai",pasyvus:"Pasyvios"};
+const isPerch=t=>(t.sp||"Ešerys")==="Ešerys";
+const rate=t=>t.dur>0&&t.count!=null?t.count/t.dur:null;
+function rateScore(t,all){const r=rate(t);if(r==null)return null;const rs=all.map(rate).filter(x=>x!=null);
+ if(rs.length>=6){const b=rs.filter(v=>v<r).length,e=rs.filter(v=>v===r).length;return 1+9*(b+e/2)/rs.length}
+ return r===0?1:r<0.5?3:r<1.5?4.5:r<3?6:r<6?7.5:9}
+function actual(t,all){const a=[rateScore(t,all),ACT[t.act]].filter(x=>x!=null);return a.length?avg(a):null}
+const tripPred=t=>t.fs&&t.fs.length?avg(t.fs.map(f=>score(f).base)):null;
+const BINS={
+ pt:["Slėgio tendencija (24 val.)",f=>f.dp24==null?null:f.dp24<-3?"krenta":f.dp24>3?"kyla":"stabilus"],
+ ps:["Slėgio kitimo greitis (6 val.)",f=>f.dp6==null?null:Math.abs(f.dp6)<=1.5?"lėtas":Math.abs(f.dp6)<=3?"vidutinis":"greitas"],
+ w:["Vėjo stiprumas",f=>f.w==null?null:f.w<3?"silpnas (<3 m/s)":f.w<=7?"vidutinis (3–7)":"stiprus (>7)"],
+ wd:["Vėjo kryptis",f=>f.wd==null?null:["šiaurės","rytų","pietų","vakarų"][Math.round(f.wd/90)%4]],
+ cc:["Debesuotumas",f=>f.cc==null?null:f.cc<30?"giedra":f.cc<=70?"dalinis":"apsiniaukę"],
+ tc:["Temperatūros pokytis (24 val.)",f=>f.dT24==null?null:f.dT24<-3?"šąla":f.dT24>3?"šyla":"stabili"],
+ tod:["Paros laikas",f=>f.sr==null?null:f.hr<f.sr-0.75||f.hr>f.ss+0.75?"naktis":f.hr<=f.sr+3?"rytas":f.hr>=f.ss-3?"vakaras":"diena"],
+ mo:["Mėnuo",f=>MONL[f.month]],
+ mn:["Mėnulio fazė",f=>{const m=f.moon,dn=Math.min(m.age,29.53-m.age),df=Math.abs(m.age-14.77);return dn<=2?"jaunatis ±2 d.":df<=2?"pilnatis ±2 d.":"kitos fazės"}]};
+const perchTrips=()=>diary.filter(isPerch);
+function prepT(trips){const all=perchTrips();return trips.filter(t=>t.f&&t.fs).map(t=>{const p=tripPred(t),a=actual(t,all);return{t,f:t.f,pred:p,act:a,res:a!=null&&p!=null?a-p:null}}).filter(x=>x.res!=null)}
+function makePM(T){const st={};for(const k in BINS){st[k]={};T.forEach(x=>{const b=BINS[k][1](x.f);if(b==null)return;const o=st[k][b]||(st[k][b]={n:0,res:0,act:0,rate:0,rn:0});o.n++;o.res+=x.res;o.act+=x.act;const r=rate(x.t);if(r!=null){o.rate+=r;o.rn++}})}
+ const adjust=f=>{const v=[];for(const k in BINS){const b=BINS[k][1](f),o=b!=null&&st[k][b];if(o)v.push(o.res/o.n*o.n/(o.n+4))}return v.length?clamp(avg(v),-2,2):0};
+ return{N:T.length,st,adjust}}
+function evalPM(T){if(T.length<8)return null;let eb=0,ep=0,sx=0,sy=0,sxy=0,sxx=0,syy=0;
+ T.forEach((x,i)=>{const pm=makePM(T.filter((_,j)=>j!==i));const pp=clamp(x.pred+pm.adjust(x.f),1,10);eb+=Math.abs(x.act-x.pred);ep+=Math.abs(x.act-pp)});
+ T.forEach(x=>{sx+=x.pred;sy+=x.act;sxy+=x.pred*x.act;sxx+=x.pred*x.pred;syy+=x.act*x.act});const n=T.length;
+ const r=(n*sxy-sx*sy)/Math.sqrt(Math.max(1e-9,(n*sxx-sx*sx)*(n*syy-sy*sy)));
+ return{maeB:eb/n,maeP:ep/n,r}}
+const rel=n=>n<8?["Nepakanka duomenų","var(--low)"]:n<20?["Pradinis – mažas patikimumas","var(--mid)"]:n<40?["Vidutinis patikimumas","var(--mid)"]:["Didesnis patikimumas","var(--ok)"];
+function pmFor(lat,lon){const all=prepT(perchTrips()),loc=nearLoc(lat,lon),lt=loc?all.filter(x=>x.t.locId===loc.id):[];
+ let T,w,scope;
+ if(lt.length>=8){T=lt;w=1;scope=`vietos „${loc.name}“ žvejybų`}
+ else if(all.length>=8){T=all;w=0.5;scope="visų vietų žvejybų (½ svorio – kitų vietų sąlygos gali skirtis)"}
+ else return{on:false,N:all.length,loc,status:`Asmeninis modelis neįjungtas: įrašyta ${all.length} ešerių žvejybų su orų duomenimis, reikia bent 8.`};
+ const pm=makePM(T),ev=evalPM(T),on=!!ev&&ev.maeP<ev.maeB;
+ return{on,N:T.length,loc,ev,scope,adjust:f=>w*pm.adjust(f),note:`Pataisa pagal ${T.length} ${scope}.`,
+  status:on?`Asmeninis modelis taikomas: ${T.length} ${scope}. Patikrinus paliekant po vieną žvejybą, vid. paklaida sumažėjo nuo ${r1(ev.maeB)} iki ${r1(ev.maeP)} balo.`
+   :`Asmeninis modelis netaikomas: su ${T.length} žvejybų jis dar netikslina prognozės (paklaida ${r1(ev.maeB)} → ${r1(ev.maeP)}).`}}
+
+/* ---------- vieta, paieška, GPS ---------- */
+function renderChips(){const fav=locs.map(l=>`<button type="button" class="fav ${place.lat===l.lat&&place.lon===l.lon?"on":""}" data-l="${esc(l.id)}">${esc(l.name)}</button>`).join("");
+ $("#chips").innerHTML=fav+QUICK.map((q,i)=>locs.some(l=>km(l.lat,l.lon,q[1],q[2])<0.5)?"":`<button type="button" data-i="${i}" class="${place.name===q[0]&&place.lat===q[1]?"on":""}">${q[0]}</button>`).join("")}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.l){const l=locs.find(x=>x.id===b.dataset.l);if(l)choose({name:l.name,lat:l.lat,lon:l.lon,admin:"Mėgstama vieta"});return}
+ const q=QUICK[b.dataset.i];choose({name:q[0],lat:q[1],lon:q[2],admin:""})});
+const CRE=/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/;
+const parseC=v=>{const m=v.match(CRE);if(!m)return null;const a=+m[1].replace(",","."),b=+m[2].replace(",",".");return Math.abs(a)<=90&&Math.abs(b)<=180?{name:`Taškas ${a.toFixed(4)}, ${b.toFixed(4)}`,lat:a,lon:b,admin:"Įvestos koordinatės"}:null};
+let tmr,sugs=[],sel=-1;
+$("#q").addEventListener("input",()=>{clearTimeout(tmr);const v=$("#q").value.trim();if(v.length<2){$("#sug").hidden=true;return}
+ const c=parseC(v);if(c){sugs=[c];sel=0;$("#sug").innerHTML=`<button type="button" data-i="0">${esc(c.name)} <small>koordinatės</small></button>`;$("#sug").hidden=false;return}
+ tmr=setTimeout(()=>geo(v),280)});
+$("#q").addEventListener("keydown",e=>{if($("#sug").hidden)return;if(e.key==="ArrowDown"){sel=Math.min(sel+1,sugs.length-1);hl();e.preventDefault()}else if(e.key==="ArrowUp"){sel=Math.max(sel-1,0);hl();e.preventDefault()}else if(e.key==="Escape"){$("#sug").hidden=true}});
+$("#f").addEventListener("submit",e=>{e.preventDefault();if(sugs.length)choose(sugs[Math.max(sel,0)])});
+$("#sug").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.i)choose(sugs[b.dataset.i])});
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("#sug").hidden=true});
+function hl(){[...$("#sug").children].forEach((b,i)=>b.classList.toggle("on",i===sel))}
+async function geo(v){
+ try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=10&language=lt&format=json&countryCode=LT`);const j=await r.json();
+  sugs=(j.results||[]).map(x=>({name:x.name,lat:x.latitude,lon:x.longitude,admin:[x.admin2,x.admin1].filter(Boolean).join(", ")}));sel=-1;
+  $("#sug").innerHTML=sugs.length?sugs.map((s,i)=>`<button type="button" data-i="${i}">${esc(s.name)} <small>${esc(s.admin)}</small></button>`).join(""):'<button type="button" disabled>Vietovė nerasta. Galite įvesti koordinates, pvz. 55.23, 25.42</button>';
+  $("#sug").hidden=false}catch(e){$("#sug").innerHTML='<button type="button" disabled>Paieška nepasiekiama – patikrinkite interneto ryšį</button>';$("#sug").hidden=false}}
+function getGPS(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error("naršyklė nepalaiko"));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(e),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})})}
+$("#gps").addEventListener("click",async()=>{toast("Nustatoma vieta…");try{const c=await getGPS();choose({name:"Mano vieta (GPS)",lat:+c.latitude.toFixed(5),lon:+c.longitude.toFixed(5),admin:`${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)} · ±${r0(c.accuracy)} m`})}catch(e){toast("GPS nepasiekiamas: "+(e.message||"leidimas nesuteiktas"))}});
+function choose(p){place=p;LS.set("lt-oru-vieta",p);$("#q").value="";$("#sug").hidden=true;load()}
+
+/* ---------- skirtukai ---------- */
+const TABS=["prognoze","savaitgalis","dienorastis","statistika"];
+function showTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"prognoze";
+ TABS.forEach(x=>{$("#t-"+x).hidden=x!==t;document.querySelector(`[data-t=${x}]`).classList.toggle("on",x===t)});
+ if(t==="dienorastis")renderDiary();if(t==="statistika")renderStats();if(t==="savaitgalis")renderWeekend()}
+window.addEventListener("hashchange",showTab);
+
+/* ---------- prognozės įkėlimas ---------- */
+async function load(){
+ renderChips();$("#out").innerHTML='<div class="msg load">Kraunama prognozė: '+esc(place.name)+'…</div>';
+ const base=`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&timezone=Europe%2FVilnius&wind_speed_unit=ms&forecast_days=14`;
+ try{
+  const [a,b]=await Promise.all([
+   fetch(`${base}&daily=${VARS.join(",")}&models=${MODELS.map(m=>m[0]).join(",")}`).then(r=>r.json()),
+   fetch(`${base}&past_days=3&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,precipitation,pressure_msl,cloud_cover&daily=precipitation_probability_max,sunrise,sunset,wind_direction_10m_dominant&hourly=${HV}`).then(r=>r.json())]);
+  if(a.error||!a.daily)throw new Error(a.reason||"no data");
+  D=build(a,b);render()}
+ catch(e){console.error(e);D=null;$("#out").innerHTML='<div class="msg">Nepavyko gauti prognozės. Patikrinkite interneto ryšį ir atidarykite šį failą įprastoje naršyklėje (Chrome, Safari, Edge).</div>'}
+ showTab();retryWeather()}
+function build(a,b){
+ const bd=b.daily||{},bi={};(bd.time||[]).forEach((t,i)=>bi[t]=i);const g=(k,t)=>bi[t]!=null?bd[k]?.[bi[t]]:null;
+ const d=a.daily,days=d.time.map((t,i)=>{
+  const per=MODELS.map(([k,n])=>({k,n,tx:d[`temperature_2m_max_${k}`]?.[i],tn:d[`temperature_2m_min_${k}`]?.[i],p:d[`precipitation_sum_${k}`]?.[i],s:d[`snowfall_sum_${k}`]?.[i],w:d[`wind_speed_10m_max_${k}`]?.[i],g:d[`wind_gusts_10m_max_${k}`]?.[i],c:d[`weather_code_${k}`]?.[i]})).filter(m=>m.tx!=null);
+  const txs=per.map(m=>m.tx),tns=per.map(m=>m.tn),codes=per.map(m=>m.c).filter(c=>c!=null);
+  const ec=per.find(m=>m.k==="ecmwf_ifs025"),cnt={};codes.forEach(c=>{const k=kind(c);cnt[k]=(cnt[k]||0)+1});
+  const top=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0];
+  const code=ec&&ec.c!=null&&kind(ec.c)===top?.[0]?ec.c:codes.find(c=>kind(c)===top?.[0]);
+  const spread=txs.length?Math.max(...txs)-Math.min(...txs):0,ps=per.map(m=>m.p).filter(x=>x!=null),pspread=ps.length?Math.max(...ps)-Math.min(...ps):0;
+  const conf=per.length<2?"low":spread<=2&&pspread<=3?"ok":spread<=4.5?"mid":"low";
+  const [y,mo,da]=t.split("-").map(Number);
+  return{date:t,dt:new Date(y,mo-1,da),per,tx:avg(txs),tn:avg(tns),txmin:Math.min(...txs),txmax:Math.max(...txs),tnmin:Math.min(...tns),tnmax:Math.max(...tns),p:avg(per.map(m=>m.p)),s:avg(per.map(m=>m.s)),w:avg(per.map(m=>m.w)),g:avg(per.map(m=>m.g)),code,conf,spread,
+   pp:g("precipitation_probability_max",t),sr:g("sunrise",t),ss:g("sunset",t),wdir:g("wind_direction_10m_dominant",t),moon:moon(new Date(y,mo-1,da))}}).filter(x=>x.per.length);
+ const H=mkH(b,place.lat,place.lon),pm=pmFor(place.lat,place.lon);
+ const S=H.map((h,i)=>score(feat(H,i),pm));
+ const n=new Date(),key=ymd(n)+"T"+pad2(n.getHours())+":00";let nowI=H.findIndex(h=>h.iso===key);if(nowI<0)nowI=Math.max(0,H.findIndex(h=>h.dt>n)-1);
+ days.forEach(dd=>{dd.agg=dayAgg(H,S,dd.date,nowI,dd.conf)});
+ return{days,H,S,nowI,pm,cur:b.current,at:new Date(),lat:b.latitude,lon:b.longitude,elev:b.elevation}}
+function dayAgg(H,S,date,nowI,dconf){const idx=[];H.forEach((h,i)=>{if(h.date===date&&S[i])idx.push(i)});if(!idx.length)return null;
+ const di=idx.filter(i=>S[i].light!=="night");let best=null;
+ for(let k=0;k+2<idx.length;k++){const a=idx[k];if(idx[k+2]!==a+2)continue;const v=(S[a].s+S[a+1].s+S[a+2].s)/3;if(!best||v>best.v+1e-9)best={v,i:a}}
+ const dm=avg(di.map(i=>S[i].s)),s=best?0.6*best.v+0.4*(dm??best.v):dm;
+ const thr=best?best.v-0.7:11,good=di.filter(i=>S[i].s>=thr),rng=[];
+ good.forEach(i=>{const l=rng[rng.length-1];if(l&&l[1]===i-1)l[1]=i;else rng.push([i,i])});
+ const lead=(best?best.i:idx[0])-nowI,miss=idx.some(i=>H[i].p==null||H[i].w==null);
+ return{s,best,ranges:rng,idx,conf:confOf(lead,dconf,miss)}}
+function confOf(lead,dc,miss){let c=lead<=48?2:lead<=120?1:0;c=Math.min(c,dc==="ok"?2:dc==="mid"?1:0);if(miss)c=0;return[["Žemas","var(--low)"],["Vidutinis","var(--mid)"],["Aukštas","var(--ok)"]][c]}
+const win=(H,b)=>b?`${pad2(H[b.i].hr)}:00–${pad2((H[b.i].hr+3)%24)}:00`:"–";
+const rngTxt=(H,r)=>r.length?r.map(([a,b])=>`${pad2(H[a].hr)}:00–${pad2((H[b].hr+1)%24)}:00`).join(", "):"–";
+const fbadge=s=>s==null?`<span class="fb" style="background:var(--line);color:var(--mut)">–</span>`:`<span class="fb" style="background:${col(s)}" title="Ešerių aktyvumas: ${lvl(s)}">${r1(s)}</span>`;
+const CF={ok:["var(--ok)","Modeliai gerai sutaria"],mid:["var(--mid)","Modeliai sutaria vidutiniškai"],low:["var(--low)","Modeliai menkai sutaria – prognozė neužtikrinta"]};
+function whyList(sc){return`<ul class="why">${sc.C.filter(c=>c.v!==0||c.t==="A"||/Vėjo kryptis|Mėnulis/.test(c.lab)).map(c=>`<li><span class="dv" style="color:${c.v>0?"var(--ok)":c.v<0?"var(--low)":"var(--mut)"}">${c.v>0?"+":c.v<0?"−":""}${c.v===0?"0":r1(Math.abs(c.v))}</span><div>${esc(c.lab)}${tag(c.t)}<small>${esc(c.why)}</small></div></li>`).join("")}</ul>
+ <div class="small" style="margin-top:8px">Bazė 5 + veiksniai = ${r1(sc.base)}${sc.adj?` · asmeninė pataisa ${sg(sc.adj)}`:""} → <b>${r1(sc.s)}</b> (ribos 1–10)</div>`}
+
+/* ---------- grafikai ---------- */
+const charts=new Map(),ro=new ResizeObserver(es=>es.forEach(e=>{const f=charts.get(e.target);if(f)f()}));
+function reg(svg,fn){for(const k of [...charts.keys()])if(!document.contains(k)){ro.unobserve(k);charts.delete(k)}charts.set(svg,()=>fn(svg));ro.observe(svg)}
+const txt=(x,y,t,a="middle",sz=11,c="var(--mut)")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" fill="${c}">${t}</text>`;
+function actChart(s){const W=s.clientWidth,Hh=s.clientHeight;if(!W||!D)return;const n=48,i0=D.nowI,L=24,R=6,T=10,B=34,bw=(W-L-R)/n,sm=W<520;let g="";
+ [2,4,6,8,10].forEach(v=>{const y=T+(Hh-T-B)*(1-v/10);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`+txt(L-5,y+4,v,"end")});
+ for(let k=0;k<n;k++){const i=i0+k,sc=D.S[i],h=D.H[i];if(!sc||!h)continue;const x=L+k*bw;
+  if(sc.light==="night")g+=`<rect x="${x}" y="${T}" width="${bw+.6}" height="${Hh-T-B}" fill="color-mix(in srgb,var(--mut) 12%,transparent)"/>`;
+  const bh=(Hh-T-B)*sc.s/10;g+=`<rect x="${x+.8}" y="${Hh-B-bh}" width="${Math.max(1,bw-1.6)}" height="${bh}" rx="2" fill="${col(sc.s)}"/>`;
+  if(h.hr%(sm?6:3)===0)g+=txt(x+bw/2,Hh-B+14,pad2(h.hr));if(h.hr===0)g+=txt(x+bw/2,Hh-B+28,DOW[h.dt.getDay()]+" "+h.dt.getDate(),"middle",11,"var(--ink)")}
+ g+=`<line x1="${L+.5}" x2="${L+.5}" y1="${T}" y2="${Hh-B}" stroke="var(--ink)" stroke-width="1.5"/>`+txt(L+4,T+10,"dabar","start",11,"var(--ink)");
+ s.innerHTML=g}
+function presChart(s){const W=s.clientWidth,Hh=s.clientHeight;if(!W||!D)return;const i0=D.nowI,a=Math.max(0,i0-72),b=Math.min(D.H.length-1,i0+72),pts=[];
+ for(let i=a;i<=b;i++)if(D.H[i].p!=null)pts.push([i,D.H[i].p]);if(pts.length<2){s.innerHTML="";return}
+ const L=40,R=8,T=10,B=34,ps=pts.map(p=>p[1]),lo=Math.floor(Math.min(...ps)-2),hi=Math.ceil(Math.max(...ps)+2);
+ const x=i=>L+(W-L-R)*(i-a)/(b-a),y=v=>T+(Hh-T-B)*(1-(v-lo)/(hi-lo));let g="";const st=hi-lo>24?8:hi-lo>12?4:2;
+ for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+txt(L-5,y(v)+4,v,"end");
+ for(let i=a;i<=b;i++){const h=D.H[i];if(h.hr===0){g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/>`;if(W>=520||h.dt.getDate()%2===0)g+=txt(x(i)+((x(Math.min(b,i+12))-x(i))),Hh-B+16,DOW[h.dt.getDay()]+" "+h.dt.getDate())}}
+ const past=pts.filter(p=>p[0]<=i0),fut=pts.filter(p=>p[0]>=i0),ln=ar=>"M"+ar.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("L");
+ if(past.length>1)g+=`<path d="${ln(past)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;if(fut.length>1)g+=`<path d="${ln(fut)}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+ g+=`<line x1="${x(i0)}" x2="${x(i0)}" y1="${T}" y2="${Hh-B}" stroke="var(--ink)" stroke-width="1.5"/>`+txt(x(i0)+4,T+10,"dabar","start",11,"var(--ink)")+txt(x(i0)-4,T+10,"praeitis (analizė)","end")+txt(Math.min(W-R,x(i0)+4),T+24,"prognozė →","start");
+ s.innerHTML=g}
+function wtChart(s){const W=s.clientWidth,Hh=s.clientHeight;if(!W||!D)return;const n=48,i0=D.nowI,L=34,R=8,T=10,B=30,sm=W<520;const hs=D.H.slice(i0,i0+n);if(!hs.length)return;
+ const top=(Hh-T-B)*0.55,gap=14,bot=Hh-T-B-top-gap,x=k=>L+(W-L-R)*(k+.5)/n;
+ const ts=hs.map(h=>h.T).filter(v=>v!=null),tl=Math.floor(Math.min(...ts)-1),th=Math.ceil(Math.max(...ts)+1),yT=v=>T+top*(1-(v-tl)/Math.max(1,th-tl));
+ const wm=Math.max(8,...hs.map(h=>h.g||0)),yW=v=>T+top+gap+bot*(1-v/wm);let g="";
+ [tl,Math.round((tl+th)/2),th].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${yT(v)}" y2="${yT(v)}" stroke="var(--line)"/>`+txt(L-5,yT(v)+4,v+"°","end"));
+ [0,Math.round(wm/2),Math.round(wm)].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${yW(v)}" y2="${yW(v)}" stroke="var(--line)"/>`+txt(L-5,yW(v)+4,v,"end"));
+ const bw=(W-L-R)/n*0.6;hs.forEach((h,k)=>{if(h.w!=null)g+=`<rect x="${x(k)-bw/2}" y="${yW(h.w)}" width="${bw}" height="${yW(0)-yW(h.w)}" fill="color-mix(in srgb,var(--cold) 55%,transparent)" rx="1.5"/>`;if(h.g!=null)g+=`<circle cx="${x(k)}" cy="${yW(h.g)}" r="1.8" fill="var(--low)"/>`;
+  if(h.hr%(sm?6:3)===0)g+=txt(x(k),Hh-B+14,pad2(h.hr));if(h.hr===0)g+=txt(x(k),Hh-B+27,DOW[h.dt.getDay()],"middle",11,"var(--ink)")});
+ g+=`<path d="M${hs.map((h,k)=>h.T==null?"":`${x(k).toFixed(1)},${yT(h.T).toFixed(1)}`).filter(Boolean).join("L")}" fill="none" stroke="var(--warm)" stroke-width="2.5"/>`;
+ g+=txt(W-R,T+10,"Temperatūra, °C","end",11,"var(--warm)")+txt(W-R,T+top+gap+10,"Vėjas ir gūsiai, m/s","end",11,"var(--cold)");
+ s.innerHTML=g}
+function chart(s,days){
+ const W=s.clientWidth,H=s.clientHeight;if(!W)return;const sm=W<520;
+ const L=sm?28:34,R=10,T=14,B=sm?36:40,ph=Math.min(60,H*0.22);
+ const lo=Math.floor(Math.min(...days.map(d=>d.tnmin))-1),hi=Math.ceil(Math.max(...days.map(d=>d.txmax))+1);
+ const n=days.length,x=i=>L+(W-L-R)*(i+.5)/n,y=v=>T+(H-T-B-ph)*(1-(v-lo)/(hi-lo));
+ const pmax=Math.max(5,...days.map(d=>d.p||0)),bw=(W-L-R)/n*0.5;
+ const band=(a,b)=>"M"+days.map((d,i)=>`${x(i)},${y(a(d))}`).join("L")+"L"+days.map((d,i)=>`${x(i)},${y(b(d))}`).reverse().join("L")+"Z";
+ const line=f=>"M"+days.map((d,i)=>`${x(i)},${y(f(d))}`).join("L");
+ const step=hi-lo>16?4:2;let g="";
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="1.6"':""}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}°</text>`;
+ const base=H-B;
+ const bars=days.map((d,i)=>{const h=(d.p||0)/pmax*ph;return h>0.5?`<rect x="${x(i)-bw/2}" y="${base-h}" width="${bw}" height="${h}" rx="2" fill="color-mix(in srgb,var(--cold) 55%,transparent)"/>`:""}).join("");
+ const lab=days.map((d,i)=>(!sm||i%2===0)?`<text x="${x(i)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="var(--mut)">${DOW[d.dt.getDay()]}</text><text x="${x(i)}" y="${H-B+30}" text-anchor="middle" font-size="11" fill="var(--mut)">${d.dt.getDate()}</text>`:"").join("");
+ const dots=days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d.tx)}" r="3" fill="var(--warm)"/><circle cx="${x(i)}" cy="${y(d.tn)}" r="3" fill="var(--cold)"/>`).join("");
+ const ten=n>10?`<line x1="${(x(9)+x(10))/2}" x2="${(x(9)+x(10))/2}" y1="${T}" y2="${base}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="${(x(9)+x(10))/2+5}" y="${T+10}" font-size="11" fill="var(--mut)">mažesnis tikslumas →</text>`:"";
+ s.innerHTML=g+`<path d="${band(d=>d.txmax,d=>d.txmin)}" fill="color-mix(in srgb,var(--warm) 20%,transparent)"/><path d="${band(d=>d.tnmax,d=>d.tnmin)}" fill="color-mix(in srgb,var(--cold) 20%,transparent)"/>`+
+  `<path d="${line(d=>d.tx)}" fill="none" stroke="var(--warm)" stroke-width="2.5"/><path d="${line(d=>d.tn)}" fill="none" stroke="var(--cold)" stroke-width="2.5"/>`+dots+bars+ten+lab}
+
+/* ---------- savaitgalis ---------- */
+function weekend(){if(!D)return null;const ds=D.days;let s=ds.findIndex(d=>d.dt.getDay()===6);const out=[];
+ if(ds[0]&&ds[0].dt.getDay()===0)out.push(0);if(s>=0){out.push(s);if(ds[s+1])out.push(s+1)}
+ return out.slice(0,3).map(i=>{const d=ds[i],a=d.agg,prev=ds[i-1]?.agg;if(!a)return{d,i};
+  const b=a.best,hs=b?[b.i,b.i+1,b.i+2].map(k=>D.H[k]):[],f=b?feat(D.H,b.i+1):null;
+  const tr=prev&&prev.s!=null?a.s-prev.s:null;
+  return{d,i,a,hs,f,tr,trT:tr==null?"–":tr>0.7?"Sąlygos gerėja":tr<-0.7?"Sąlygos blogėja":"Panašiai kaip dieną prieš"}})}
+function wkCard(w,best,full){const {d,a}=w;const name=w.i===0?"Šiandien ("+DOWL[d.dt.getDay()].toLowerCase()+")":DOWL[d.dt.getDay()];
+ if(!a)return`<div class="card"><h3>${name}, ${d.dt.getDate()} ${MON[d.dt.getMonth()]}</h3><p class="small">Valandinių duomenų šiai dienai nėra.</p></div>`;
+ const hs=w.hs,T=avg(hs.map(h=>h.T)),Wv=avg(hs.map(h=>h.w)),G=Math.max(...hs.map(h=>h.g??0)),cc=avg(hs.map(h=>h.cc)),pr=hs.reduce((s,h)=>s+(h.pr||0),0);
+ return`<div class="card ${best?"best":""}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${name}, ${d.dt.getDate()} ${MON[d.dt.getMonth()]}</h3>${best?'<span class="pill" style="--c:var(--ok)">Rekomenduojama</span>':""}</div>
+ <div class="row" style="margin:10px 0"><div class="fs" style="color:${col(a.s)}">${r1(a.s)}<small>/10</small></div><div><b>${lvl(a.s)} aktyvumas</b><div class="small">Geriausias langas: <b style="color:var(--ink)">${win(D.H,a.best)}</b></div><div class="small">Pasikliautinumas: <span style="color:${a.conf[1]};font-weight:600">${a.conf[0]}</span></div></div></div>
+ <div class="small" style="font-weight:600;margin-top:4px">Orai geriausiu metu</div>
+ <dl class="kv"><dt>Temperatūra</dt><dd>${r1(T)}°</dd><dt>Vėjas</dt><dd>${dirName(hs[1]?.wd)} ${r1(Wv)} m/s, gūsiai iki ${r0(G)}</dd><dt>Slėgis</dt><dd>${r0(w.f?.p)} hPa, ${sg(w.f?.dp24)} per 24 val.</dd><dt>Debesuotumas</dt><dd>${r0(cc)} %</dd><dt>Krituliai</dt><dd>${r1(pr)} mm</dd><dt>Tendencija</dt><dd>${w.trT}</dd><dt>Visos geros valandos</dt><dd>${rngTxt(D.H,a.ranges)}</dd></dl>
+ ${full&&w.a.best?`<details><summary>Kodėl toks balas?</summary>${whyList(D.S[a.best.i+1]||D.S[a.best.i])}</details>`:""}</div>`}
+function wkRec(W){const v=W.filter(w=>w.a);if(!v.length)return"";
+ const pool=v,best=pool.reduce((m,w)=>w.a.s>m.a.s?w:m,pool[0]);
+ const nm=w=>w.i===0?"Šiandien":DOWL[w.d.dt.getDay()];const o=pool.filter(w=>w!==best);
+ const close=o.length&&Math.abs(o[0].a.s-best.a.s)<0.5;
+ return`<div class="card" style="border-left:5px solid ${col(best.a.s)}"><b style="font-size:18px">${nm(best)}: ${r1(best.a.s)}/10 – ${lvl(best.a.s).toLowerCase()} numatomas aktyvumas. Geriausias langas: ${win(D.H,best.a.best)}.</b>
+ <p style="margin:8px 0 0">${close?`Abi dienos panašios (${o.map(w=>nm(w)+" "+r1(w.a.s)).join(", ")}) – rinkitės pagal savo planus.`:o.length?`${o.map(w=>`${nm(w)}: ${r1(w.a.s)}/10, langas ${win(D.H,w.a.best)}`).join("; ")}.`:""}
+ ${best.a.s<4?" Abiem dienomis numatomas silpnas aktyvumas.":""}</p>
+ <p class="small" style="margin:8px 0 0">Tai tikimybinis įvertis, ne garantija: orų prognozė ${best.a.conf[0].toLowerCase()} pasikliautinumo, o kibimo modelis remiasi prielaidomis${D.pm.on?" ir jūsų žvejybų duomenimis":""}.</p></div>`}
+function renderWeekend(){const el=$("#wkOut");if(!D){el.innerHTML='<div class="msg">Prognozė dar neįkelta.</div>';return}
+ const W=weekend();if(!W||!W.length){el.innerHTML='<div class="msg">Savaitgalio dienų prognozėje nėra.</div>';return}
+ const v=W.filter(w=>w.a),bestS=v.length?Math.max(...v.map(w=>w.a.s)):null;
+ el.innerHTML=`<h2 style="margin-top:0">Savaitgalio žvejyba: ${esc(place.name)}</h2>${wkRec(W)}<div class="wk" style="margin-top:16px">${W.map(w=>wkCard(w,w.a&&w.a.s===bestS,true)).join("")}</div>`}
+
+/* ---------- pagrindinis vaizdas ---------- */
+function render(){
+ const {days,cur,H,S,nowI,pm}=D,t0=days[0];
+ const lo=Math.floor(Math.min(...days.map(x=>x.tnmin))),hi=Math.ceil(Math.max(...days.map(x=>x.txmax))),span=Math.max(hi-lo,1);
+ const pos=v=>((v-lo)/span*100).toFixed(1);
+ const fN=feat(H,nowI),sN=S[nowI],a0=t0.agg;
+ const tomorrow=days[1]?.agg,todayLeft=a0&&a0.best&&a0.best.i+2>=nowI;
+ const fav=nearLoc(place.lat,place.lon);
+ const fishH=`<div class="card"><div style="font-weight:700">Ešerių aktyvumas</div>
+  <div class="row" style="margin:10px 0 6px;gap:18px"><div><div class="small">Dabar</div><div class="fs" style="color:${sN?col(sN.s):"var(--mut)"}">${sN?r1(sN.s):"–"}<small>/10</small></div></div>
+   <div><div class="small">Šiandien</div><div class="fs" style="font-size:clamp(32px,5vw,40px);color:${a0?col(a0.s):"var(--mut)"}">${a0?r1(a0.s):"–"}<small>/10</small></div></div></div>
+  ${sN?`<div class="row" style="gap:8px"><span class="pill" style="--c:${col(sN.s)}">Maitinimosi aktyvumas: ${lvl(sN.s).toLowerCase()}</span>${a0?`<span class="pill" style="--c:${a0.conf[1]}">Pasikliautinumas: ${a0.conf[0].toLowerCase()}</span>`:""}</div>`:""}
+  <dl class="kv"><dt>Geriausias 3 val. langas</dt><dd><b>${a0?win(H,a0.best):"–"}</b>${a0&&!todayLeft?" (praėjo)":""}</dd><dt>Geros valandos šiandien</dt><dd>${a0?rngTxt(H,a0.ranges):"–"}</dd><dt>Rytoj</dt><dd>${tomorrow?`${r1(tomorrow.s)}/10, ${win(H,tomorrow.best)}`:"–"}</dd></dl>
+  <div class="small" style="margin-top:10px">${esc(pm.status)}</div>
+  ${sN?`<details><summary>Kodėl dabar toks balas?</summary>${whyList(sN)}</details>`:""}</div>`;
+ const trend=f=>f==null?"":f>1?"↑":f<-1?"↓":"→";
+ const nowH=`<div class="card now"><div class="row" style="justify-content:space-between"><div><div class="place">${esc(place.name)}</div><div style="color:var(--mut);font-size:14px">${esc(place.admin||"Lietuva")}</div></div>${fav?`<span class="pill" style="--c:var(--ok)">Mėgstama vieta</span>`:`<button class="btn sm" id="addFav" type="button">+ Į mėgstamas</button>`}</div>
+  <div class="row">${icon(cur?.weather_code,56)}<div class="t">${r0(cur?.temperature_2m)}°</div></div>
+  <div>${wdesc(cur?.weather_code)}, jutiminė ${r0(cur?.apparent_temperature)}°</div>
+  <dl class="kv"><dt>Slėgis</dt><dd><b>${r1(cur?.pressure_msl)} hPa</b> ${trend(fN?.dp6)}</dd><dt>Pokytis per 6 / 12 / 24 val.</dt><dd>${sg(fN?.dp6)} / ${sg(fN?.dp12)} / ${sg(fN?.dp24)}</dd><dt>Prognozė per 24 val.</dt><dd>${sg(fN?.dpn24)} hPa</dd>
+   <dt>Vėjas</dt><dd>${dirName(cur?.wind_direction_10m)} ${r1(cur?.wind_speed_10m)} m/s, gūsiai ${r1(cur?.wind_gusts_10m)}</dd><dt>Debesuotumas</dt><dd>${r0(cur?.cloud_cover)} %</dd><dt>Drėgmė</dt><dd>${r0(cur?.relative_humidity_2m)} %</dd>
+   <dt>Šiandien</dt><dd>${r0(t0.tn)}° … ${r0(t0.tx)}°, krituliai ${r1(t0.p)} mm${t0.pp!=null?` (${t0.pp} %)`:""}</dd><dt>Temp. pokytis per parą</dt><dd>${sg(fN?.dT24)}°</dd><dt>Saulė</dt><dd>${hm(t0.sr)} – ${hm(t0.ss)}</dd><dt>Mėnulis</dt><dd>${moonIcon(t0.moon.p,18)} ${t0.moon.name}, ${t0.moon.ill} %</dd></dl>
+  <div class="small" style="margin-top:10px">Šaltinis: Open-Meteo, ${r1(D.lat)}, ${r1(D.lon)} (${r0(D.elev)} m) tinklelio taškas. Gauta ${pad2(D.at.getHours())}:${pad2(D.at.getMinutes())}. Šiandien modeliai skiriasi iki ${r1(t0.spread)}°.</div></div>`;
+ const wk=weekend(),wkv=wk?wk.filter(w=>w.a):[];
+ const wkH=wkv.length?`<div class="card wide"><div class="row" style="justify-content:space-between"><b>Savaitgalis</b><a href="#savaitgalis" style="color:var(--acc)">Plačiau</a></div><div class="row" style="margin-top:8px;gap:24px">${wkv.map(w=>`<div><div class="small">${w.i===0?"Šiandien":DOWL[w.d.dt.getDay()]}</div><b style="font-size:26px;color:${col(w.a.s)}">${r1(w.a.s)}</b><span class="small"> /10 · ${win(H,w.a.best)} · ${w.trT.toLowerCase()}</span></div>`).join("")}</div></div>`:"";
+ const rows=days.map((d,i)=>{const dl=i===0?"Šiandien":i===1?"Rytoj":DOW[d.dt.getDay()];
+  return`<div class="day" id="d${i}"><button type="button" aria-expanded="false" data-i="${i}">
+   <div class="dn"><b>${dl}</b><span>${d.dt.getDate()} ${MON[d.dt.getMonth()]}</span></div>${icon(d.code)}
+   <div class="bar"><div class="tr"></div><div class="sp" style="left:${pos(d.tnmin)}%;right:${100-pos(d.txmax)}%"></div><div class="rg" style="left:${pos(d.tn)}%;right:${100-pos(d.tx)}%"></div>
+    <span class="lo" style="right:${100-pos(d.tnmin)}%;padding-right:6px;color:var(--cold)">${r0(d.tn)}°</span><span class="hi" style="left:${pos(d.txmax)}%;padding-left:6px;color:var(--warm)">${r0(d.tx)}°</span></div>
+   <div class="pr">${d.p>=0.1?r1(d.p)+" mm":"—"}</div><div class="wd">${dirName(d.wdir)} ${r0(d.w)} m/s</div>${fbadge(d.agg?.s)}<span class="cf" style="background:${CF[d.conf][0]}" title="${CF[d.conf][1]}"></span></button>
+   <div class="det"></div></div>`}).join("");
+ $("#out").innerHTML=`<div class="lbl" style="--c:var(--ok)">Įvertintas ešerių aktyvumas – modelio įvertis, ne matavimas</div>
+  <div class="top">${fishH}<div class="card"><b>Aktyvumas kas valandą, 48 val.</b><div class="small">Pilkas fonas – naktis</div><div class="fig" id="fA"><svg id="svA"></svg></div></div>${wkH}</div>
+  <div class="lbl">Orų duomenys – prognozė ir modelių analizė</div>
+  <div class="top">${nowH}<div class="card"><b>Slėgio tendencija: 72 val. atgal ir 72 val. į priekį</b><div class="fig" id="fP"><svg id="svP"></svg></div><div class="legend"><span><i style="background:var(--acc)"></i>Ištisinė – praeitis (modelių analizė)</span><span>Brūkšninė – prognozė</span></div></div>
+   <div class="card wide"><b>Vėjas ir temperatūra, 48 val.</b><div class="fig s" id="fW"><svg id="svW"></svg></div><div class="legend"><span><i style="background:var(--warm)"></i>Temperatūra</span><span><i style="background:color-mix(in srgb,var(--cold) 55%,transparent)"></i>Vėjo greitis</span><span><i style="background:var(--low);width:8px;height:8px;border-radius:50%"></i>Gūsiai</span></div></div>
+   <div class="card wide"><div style="font-weight:700">14 dienų temperatūra</div><div class="fig" id="fig"><svg id="sv"></svg></div>
+   <div class="legend"><span><i style="background:var(--warm)"></i>Maks. (vidurkis)</span><span><i style="background:var(--cold)"></i>Min. (vidurkis)</span><span><i style="background:color-mix(in srgb,var(--acc) 22%,transparent)"></i>Modelių sklaida</span><span><i style="background:color-mix(in srgb,var(--cold) 55%,transparent)"></i>Krituliai, mm</span></div></div></div>
+  <h2>Prognozė dienomis</h2><div class="hint">Spalvotame langelyje – dienos ešerių aktyvumo balas (60 % geriausias 3 val. langas + 40 % šviesaus paros meto vidurkis). Taškas – orų modelių sutarimas. Paspauskite dieną.</div><div class="days" id="days">${rows}</div>
+  <details><summary>Kaip skaičiuojamas aktyvumo balas</summary><div class="small" style="line-height:1.6;margin-top:8px">
+  Kiekvienai valandai: bazė 5 + veiksnių taškai, ribos 1–10. Veiksniai: paros laikas ir šviesa ${tag("M")}, sezonas ${tag("M")}, slėgio pokytis per 6 ir 24 val. ${tag("H")}, orų stabilumas per 72 val. ${tag("H")}, temperatūros pokytis per parą ${tag("M")}/${tag("H")}, vėjas ir gūsiai ${tag("H")}, debesuotumas ${tag("H")}, krituliai ${tag("H")}, veiksnių deriniai (artėjantis frontas, giedra po fronto, stabilūs apsiniaukę orai) ${tag("H")}, mėnulis ±0,2 ${tag("H")}.
+  „Mokslas“ reiškia, kad tyrimai patvirtina poveikio kryptį (pvz., ešeriai minta regėjimu ir aktyviausi prieblandoje), bet ne konkretų balų dydį – visi dydžiai yra prielaidos. Slėgio, vėjo krypties ir mėnulio įtaka žuvims moksle neįrodyta, todėl jų svoris mažesnis arba vertinamas tik per jūsų duomenis.
+  Asmeninė pataisa ${tag("A")} įjungiama tik turint ≥8 žvejybų ir tik jei ji iš tiesų sumažina paklaidą tikrinant su jūsų įrašais.</div></details>`;
+ $("#days").addEventListener("click",e=>{const b=e.target.closest(".day>button");if(!b)return;const el=b.parentElement,i=+b.dataset.i;const o=el.classList.toggle("open");b.setAttribute("aria-expanded",o);if(o)el.querySelector(".det").innerHTML=detail(days[i])});
+ $("#addFav")?.addEventListener("click",()=>{const l={id:uid(),name:place.name,lat:place.lat,lon:place.lon};locs.push(l);saveLocs();toast("Pridėta prie mėgstamų vietų");render();renderChips()});
+ reg($("#svA"),actChart);reg($("#svP"),presChart);reg($("#svW"),wtChart);reg($("#sv"),s=>chart(s,days));
+ if(!$("#t-savaitgalis").hidden)renderWeekend()}
+function detail(d){
+ const snow=d.s>=0.1?`, sniego ~${r1(d.s)} cm`:"",a=d.agg;
+ const fh=a?`<div class="fd"><div class="row"><span class="fs" style="color:${col(a.s)};font-size:30px">${r1(a.s)}<small>/10</small></span><div><b>Ešerių aktyvumas: ${lvl(a.s).toLowerCase()}</b><div style="font-size:13px;color:var(--mut)">Geriausias langas ${win(D.H,a.best)} · geros valandos ${rngTxt(D.H,a.ranges)} · pasikliautinumas ${a.conf[0].toLowerCase()} · ${moonIcon(d.moon.p,16)} ${d.moon.name}</div></div></div>
+  ${a.best?`<div class="small" style="margin-top:8px">Veiksniai geriausio lango viduryje (${pad2(D.H[a.best.i+1].hr)}:00):</div>${whyList(D.S[a.best.i+1])}`:""}</div>`:`<p>Valandinių duomenų šiai dienai nėra – aktyvumas neįvertintas.</p>`;
+ return fh+`<p><b style="color:var(--ink)">${DOWL[d.dt.getDay()]}, ${wdesc(d.code).toLowerCase()}.</b> ${CF[d.conf][1]} (maks. temp. skirtumas tarp modelių ${r1(d.spread)}°). Gūsiai iki ${r1(d.g)} m/s${snow}.${d.pp!=null?` Kritulių tikimybė ${d.pp} %.`:""} Modelių: ${d.per.length} iš 7.</p>
+ <div class="scroll"><table><thead><tr><th>Šaltinis</th><th>Orai</th><th>Maks.</th><th>Min.</th><th>Krituliai</th><th>Vėjas</th><th>Gūsiai</th></tr></thead><tbody>
+ ${d.per.map(m=>`<tr><td>${m.n}</td><td>${wdesc(m.c)}</td><td>${r1(m.tx)}°</td><td>${r1(m.tn)}°</td><td>${r1(m.p)} mm</td><td>${r1(m.w)}</td><td>${r1(m.g)}</td></tr>`).join("")}
+ <tr class="avg"><td>Vidurkis</td><td>${wdesc(d.code)}</td><td>${r1(d.tx)}°</td><td>${r1(d.tn)}°</td><td>${r1(d.p)} mm</td><td>${r1(d.w)}</td><td>${r1(d.g)}</td></tr></tbody></table></div>`}
+
+/* ---------- žvejybos dienoraštis ---------- */
+let editId=null;
+const TECH=["Vertikali žvejyba: mormyška","Vertikali žvejyba: balansyras","Vertikali žvejyba: blizgė","Spiningas: jigas","Spiningas: voblerys","Spiningas: sukriukė","Drop-shot","Plūdinė","Kita"];
+async function fetchTripWeather(t){
+ const st=t.start||"08:00",d=pdt(t.date+"T"+st),from=new Date(d),to=new Date(d);from.setDate(from.getDate()-3);to.setDate(to.getDate()+1);
+ const ago=(Date.now()-d)/864e5,arch=ago>85;
+ const host=arch?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
+ const j=await (await fetch(`${host}?latitude=${t.lat}&longitude=${t.lon}&start_date=${ymd(from)}&end_date=${ymd(to)}&hourly=${HV}&daily=sunrise,sunset&timezone=Europe%2FVilnius&wind_speed_unit=ms`)).json();
+ if(j.error||!j.hourly)throw new Error(j.reason||"nėra duomenų");
+ const H=mkH(j,t.lat,t.lon),i0=H.findIndex(h=>h.iso===t.date+"T"+st.slice(0,2)+":00");if(i0<0)throw new Error("laikas nerastas");
+ const n=Math.max(1,Math.min(12,Math.ceil(t.dur||1))),fs=[];for(let k=0;k<n;k++){const f=feat(H,i0+k);if(f)fs.push(f)}
+ if(!fs.length)throw new Error("trūksta duomenų");
+ const f={...fs[Math.floor(fs.length/2)]};if(t.bite){const bh=+t.bite.slice(0,2)+(+t.bite.slice(3,5))/60;f.hr=bh}
+ t.fs=fs;t.f=f;t.wsrc=arch?"ERA5 reanalizė (Open-Meteo archyvas)":"Open-Meteo modelių analizė / prognozė";t.wat=new Date().toISOString();
+ t.wx={p:f.p,dp24:f.dp24,dp6:f.dp6,T:avg(fs.map(x=>x.T)),w:avg(fs.map(x=>x.w)),wd:f.wd,g:Math.max(...fs.map(x=>x.g??0)),cc:avg(fs.map(x=>x.cc)),pr:fs.reduce((s,x)=>s+(x.pr||0),0),rh:avg(fs.map(x=>x.rh)),dT24:f.dT24}}
+let retrying=false;
+async function retryWeather(){if(retrying)return;retrying=true;let ch=false;
+ for(const t of diary.filter(t=>!t.fs&&t.lat!=null)){try{await fetchTripWeather(t);ch=true}catch(e){}}
+ retrying=false;if(ch){saveDiary();if(!$("#t-dienorastis").hidden)renderDiary()}}
+function locOpts(sel){return locs.map(l=>`<option value="${esc(l.id)}" ${l.id===sel?"selected":""}>${esc(l.name)}</option>`).join("")+`<option value="_new" ${!locs.length||sel==="_new"?"selected":""}>+ Nauja vieta</option>`}
+function renderDiary(){
+ const t=editId?diary.find(x=>x.id===editId):null,now=new Date(),near=nearLoc(place.lat,place.lon);
+ const v=(k,d="")=>esc(t?t[k]??d:d);
+ const selLoc=t?t.locId:(near?near.id:(locs[0]?.id||"_new"));
+ const list=[...diary].sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+ const all=perchTrips();
+ $("#dia").innerHTML=`<div class="card"><h3>${t?"Redaguoti žvejybą":"Nauja žvejyba"}</h3>
+ <form id="df" class="grid2">
+  <label class="span2">Vieta<select id="dLoc">${locOpts(selLoc)}</select></label>
+  <div id="dNew" class="span2 grid2" ${selLoc==="_new"?"":"hidden"}>
+   <label class="span2">Vietos pavadinimas<input id="dLn" value="${esc(place.name)}" placeholder="pvz. Asvejos ežeras, Dubingių tiltas"></label>
+   <label>Platuma<input id="dLat" inputmode="decimal" value="${place.lat}"></label><label>Ilguma<input id="dLon" inputmode="decimal" value="${place.lon}"></label>
+   <div class="span2 btnrow"><button type="button" class="btn sm" id="dGps">Įrašyti GPS koordinates</button><span class="small">Pagal nutylėjimą – dabartinė prognozės vieta.</span></div></div>
+  <label>Data<input type="date" id="dDate" required value="${v("date",ymd(now))}"></label>
+  <label>Pradžia<input type="time" id="dStart" required value="${v("start","08:00")}"></label>
+  <label>Trukmė, val.<input type="number" id="dDur" min="0.25" max="24" step="0.25" required value="${v("dur","3")}"></label>
+  <label>Žuvų rūšis<select id="dSp">${["Ešerys","Lydeka","Starkis","Kuoja","Kita"].map(s=>`<option ${t&&t.sp===s?"selected":""}>${s}</option>`).join("")}</select></label>
+  <label>Sugauta, vnt.<input type="number" id="dCnt" min="0" step="1" required value="${v("count","")}"></label>
+  <label>Žuvų aktyvumas<select id="dAct"><option value="">Nenurodyta</option>${Object.entries(ACTN).map(([k,n])=>`<option value="${k}" ${t&&t.act===k?"selected":""}>${n}</option>`).join("")}</select></label>
+  <label>Didžiausios ilgis, cm<input type="number" id="dLen" min="0" step="0.5" value="${v("len")}"></label>
+  <label>Didžiausios svoris, g<input type="number" id="dWt" min="0" step="1" value="${v("wt")}"></label>
+  <label>Geriausias kibimas, laikas<input type="time" id="dBite" value="${v("bite")}"></label>
+  <label>Būdas<select id="dTech">${TECH.map(s=>`<option ${t&&t.tech===s?"selected":""}>${s}</option>`).join("")}</select></label>
+  <label class="span2">Masalas<input id="dLure" value="${v("lure")}" placeholder="pvz. 3 g volframo mormyška, raudonas karoliukas"></label>
+  <label>Vandens temperatūra, °C<input type="number" id="dWT" step="0.1" value="${v("wtemp")}"></label>
+  <label>Ledo storis, cm<input type="number" id="dIce" min="0" step="1" value="${v("ice")}"></label>
+  <label class="span2">Jūsų orų ir vandens stebėjimai<input id="dObs" value="${v("obs")}" placeholder="pvz. vanduo drumstas, sninga, kibo tik prie dugno"></label>
+  <label class="span2">Komentarai<textarea id="dCom" rows="3">${v("com")}</textarea></label>
+  <div class="span2 btnrow"><button class="btn pri" type="submit">${t?"Išsaugoti pakeitimus":"Išsaugoti žvejybą"}</button>${t?'<button type="button" class="btn" id="dCancel">Atšaukti</button>':""}</div>
+ </form>
+ <p class="small">Orai (slėgis ir jo pokytis per 6/24 val., temperatūra, vėjas, gūsiai, debesuotumas, krituliai, drėgmė, mėnulis) pridedami automatiškai pagal vietą ir laiką. Žvejybos be laimikio (0 žuvų) – tokie pat svarbūs duomenys.</p></div>
+ <h2>Įrašai (${diary.length})</h2>${list.length?list.map(x=>tripCard(x,all)).join(""):'<div class="msg">Įrašų dar nėra. Po kiekvienos žvejybos įrašykite rezultatą – net ir nulinį.</div>'}
+ <p class="small">Atsarginė kopija ir eksportas – skirtuke <a href="#statistika" style="color:var(--acc)">Statistika ir vietos</a>.</p>`;
+ $("#dLoc").addEventListener("change",e=>$("#dNew").hidden=e.target.value!=="_new");
+ $("#dGps").addEventListener("click",async()=>{toast("Nustatoma vieta…");try{const c=await getGPS();$("#dLat").value=c.latitude.toFixed(5);$("#dLon").value=c.longitude.toFixed(5);toast(`GPS: ±${r0(c.accuracy)} m`)}catch(e){toast("GPS nepasiekiamas")}});
+ $("#dCancel")?.addEventListener("click",()=>{editId=null;renderDiary()});
+ $("#df").addEventListener("submit",saveTrip);
+ $("#dia").querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",tripAction))}
+function tripCard(t,all){const p=tripPred(t),a=isPerch(t)?actual(t,all):null,r=rate(t),w=t.wx;
+ const locN=locs.find(l=>l.id===t.locId)?.name||t.locName||"Vieta";
+ return`<div class="card trip" style="margin-bottom:8px"><div class="hd"><b>${esc(t.date)} ${esc(t.start)} · ${esc(locN)}</b><span class="small">${r1(t.dur)} val. · ${esc(t.sp||"Ešerys")}</span></div>
+ <div class="cmp"><span>Sugauta <b>${r0(t.count)}</b>${r!=null?` (${r1(r)}/val.)`:""}</span>${t.len?`<span>Didžiausia ${r1(+t.len)} cm${t.wt?`, ${r0(+t.wt)} g`:""}</span>`:""}${t.act?`<span>${ACTN[t.act]}</span>`:""}${t.bite?`<span>Geriausias kibimas ${esc(t.bite)}</span>`:""}</div>
+ ${isPerch(t)?`<div class="cmp"><span>Modelio prognozė: <b style="color:${p!=null?col(p):"var(--mut)"}">${r1(p)}</b></span><span>Faktinis rezultatas: <b style="color:${a!=null?col(a):"var(--mut)"}">${r1(a)}</b></span>${p!=null&&a!=null?`<span>Skirtumas: <b>${sg(a-p)}</b></span>`:""}</div>`:""}
+ <div class="small">${w?`${r0(w.p)} hPa (${sg(w.dp24)} / 24 val.) · ${r1(w.T)}° (${sg(w.dT24)} per parą) · ${dirName(w.wd)} ${r1(w.w)} m/s, gūsiai ${r0(w.g)} · debesuotumas ${r0(w.cc)} % · krituliai ${r1(w.pr)} mm · ${moon(pdt(t.date+"T12:00")).name.toLowerCase()}<br>Šaltinis: ${esc(t.wsrc)}`:"Orų duomenys dar negauti – bus pridėti, kai atsiras interneto ryšys."}</div>
+ ${t.tech||t.lure?`<div class="small">${esc(t.tech)}${t.lure?" · "+esc(t.lure):""}${t.wtemp?` · vanduo ${esc(t.wtemp)}°`:""}${t.ice?` · ledas ${esc(t.ice)} cm`:""}</div>`:""}
+ ${t.obs?`<div class="small">Stebėjimai: ${esc(t.obs)}</div>`:""}${t.com?`<div style="font-size:14px">${esc(t.com)}</div>`:""}
+ <div class="btnrow"><button class="btn sm" data-act="edit" data-id="${esc(t.id)}">Redaguoti</button><button class="btn sm dan" data-act="del" data-id="${esc(t.id)}">Ištrinti</button>${!t.fs?`<button class="btn sm" data-act="wx" data-id="${esc(t.id)}">Gauti orus</button>`:""}</div></div>`}
+async function tripAction(e){const b=e.currentTarget,id=b.dataset.id,t=diary.find(x=>x.id===id);if(!t)return;
+ if(b.dataset.act==="edit"){editId=id;renderDiary();window.scrollTo({top:$("#dia").offsetTop-60,behavior:"smooth"})}
+ else if(b.dataset.act==="del"){if(b.dataset.c){diary=diary.filter(x=>x.id!==id);saveDiary();renderDiary();toast("Įrašas ištrintas")}else{b.dataset.c=1;b.textContent="Tikrai ištrinti?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="Ištrinti"}},4000)}}
+ else if(b.dataset.act==="wx"){b.textContent="Gaunama…";try{await fetchTripWeather(t);saveDiary();renderDiary()}catch(er){toast("Nepavyko: "+er.message);b.textContent="Gauti orus"}}}
+async function saveTrip(e){e.preventDefault();const g=id=>$(id).value.trim();
+ let locId=g("#dLoc"),lat,lon,locName;
+ if(locId==="_new"){lat=+g("#dLat").replace(",",".");lon=+g("#dLon").replace(",",".");locName=g("#dLn")||"Be pavadinimo";
+  if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)||isNaN(lat)||isNaN(lon)){toast("Patikrinkite koordinates");return}
+  const ex=locs.find(l=>km(lat,lon,l.lat,l.lon)<0.3);if(ex)locId=ex.id;else{const l={id:uid(),name:locName,lat,lon};locs.push(l);saveLocs();locId=l.id}}
+ const L=locs.find(l=>l.id===locId);lat=L.lat;lon=L.lon;locName=L.name;
+ const old=editId?diary.find(x=>x.id===editId):null;
+ const t={...(old||{}),id:old?.id||uid(),locId,locName,lat,lon,date:g("#dDate"),start:g("#dStart"),dur:+g("#dDur")||1,sp:g("#dSp"),count:g("#dCnt")===""?null:+g("#dCnt"),act:g("#dAct"),len:g("#dLen"),wt:g("#dWt"),bite:g("#dBite"),tech:g("#dTech"),lure:g("#dLure"),wtemp:g("#dWT"),ice:g("#dIce"),obs:g("#dObs"),com:g("#dCom"),saved:old?.saved||new Date().toISOString()};
+ if(t.count==null){toast("Įveskite sugautų žuvų skaičių (gali būti 0)");return}
+ const moved=!old||old.date!==t.date||old.start!==t.start||old.dur!==t.dur||old.locId!==t.locId||old.bite!==t.bite;
+ if(moved){delete t.fs;delete t.f;delete t.wx}
+ if(old)diary=diary.map(x=>x.id===old.id?t:x);else diary.push(t);saveDiary();editId=null;
+ if(moved){toast("Išsaugota. Gaunami orų duomenys…");try{await fetchTripWeather(t);saveDiary();toast("Išsaugota su orų duomenimis")}catch(er){toast("Išsaugota be orų – bus pridėti vėliau")}}
+ else toast("Išsaugota");
+ renderDiary();renderChips();rescore()}
+function rescore(){if(!D)return;D.pm=pmFor(place.lat,place.lon);D.S=D.H.map((h,i)=>score(feat(D.H,i),D.pm));D.days.forEach(dd=>{dd.agg=dayAgg(D.H,D.S,dd.date,D.nowI,dd.conf)});render()}
+
+/* ---------- statistika, vietos, atsarginė kopija ---------- */
+function binTable(T,keys){return keys.map(k=>{const rows={};T.forEach(x=>{const b=BINS[k][1](x.f);if(b==null)return;const o=rows[b]||(rows[b]={n:0,a:0,r:0,rn:0,res:0});o.n++;o.a+=x.act;o.res+=x.res;const r=rate(x.t);if(r!=null){o.r+=r;o.rn++}});
+ const e=Object.entries(rows).sort((a,b)=>b[1].a/b[1].n-a[1].a/a[1].n);if(!e.length)return"";
+ return`<tr><th colspan="5" style="text-align:left;color:var(--ink);padding-top:14px">${BINS[k][0]}</th></tr>`+e.map(([b,o])=>`<tr style="${o.n<3?"opacity:.6":""}"><td>${esc(b)}</td><td>${o.n}</td><td>${o.rn?r1(o.r/o.rn):"–"}</td><td><b style="color:${col(o.a/o.n)}">${r1(o.a/o.n)}</b></td><td>${sg(o.res/o.n)}</td></tr>`).join("")}).join("")}
+function bestConds(T){const c=[];for(const k in BINS){if(k==="mo")continue;const rows={};T.forEach(x=>{const b=BINS[k][1](x.f);if(b==null)return;const o=rows[b]||(rows[b]={n:0,a:0});o.n++;o.a+=x.act});
+ Object.entries(rows).forEach(([b,o])=>{if(o.n>=2)c.push([BINS[k][0].replace(/ \(.*\)/,"")+": "+b,o.a/o.n,o.n])})}
+ return c.sort((a,b)=>b[1]-a[1]).slice(0,3)}
+function scatter(s,T){const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const L=34,R=10,T0=10,B=34,x=v=>L+(W-L-R)*(v-1)/9,y=v=>T0+(Hh-T0-B)*(1-(v-1)/9);let g="";
+ [1,4,7,10].forEach(v=>{g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T0}" y2="${Hh-B}" stroke="var(--line)"/><line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+txt(x(v),Hh-B+14,v)+txt(L-6,y(v)+4,v,"end")});
+ g+=`<line x1="${x(1)}" y1="${y(1)}" x2="${x(10)}" y2="${y(10)}" stroke="var(--mut)" stroke-dasharray="4 4"/>`+txt((L+W-R)/2,Hh-4,"Modelio prognozė")+`<text x="12" y="${(T0+Hh-B)/2}" font-size="11" fill="var(--mut)" text-anchor="middle" transform="rotate(-90 12 ${(T0+Hh-B)/2})">Faktinis rezultatas</text>`;
+ T.forEach(p=>g+=`<circle cx="${x(p.pred)}" cy="${y(p.act)}" r="5" fill="${col(p.act)}" fill-opacity=".85" stroke="var(--card)"/>`);s.innerHTML=g}
+function renderStats(){const all=perchTrips(),T=prepT(all),N=T.length,R=rel(N),ev=evalPM(T);
+ const totalF=all.reduce((s,t)=>s+(t.count||0),0),zero=all.filter(t=>t.count===0).length,hrs=all.reduce((s,t)=>s+(t.dur||0),0);
+ const pmNow=D?D.pm:pmFor(place.lat,place.lon);
+ const locCards=locs.map(l=>{const lt=T.filter(x=>x.t.locId===l.id),ltr=all.filter(t=>t.locId===l.id);const lr=rel(lt.length);
+  const mo={};lt.forEach(x=>{const m=x.f.month;(mo[m]=mo[m]||[]).push(x.act)});const bm=Object.entries(mo).map(([m,a])=>[MONL[m],avg(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const bh={};ltr.forEach(t=>{if(t.bite){const h=+t.bite.slice(0,2);bh[h]=(bh[h]||0)+1}});const bhs=Object.entries(bh).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const bc=bestConds(lt),lf=ltr.reduce((s,t)=>s+(t.count||0),0),lh=ltr.reduce((s,t)=>s+(t.dur||0),0);
+  return`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(l.name)}</h3><span class="small">${r1(l.lat)}, ${r1(l.lon)}</span></div>
+  <div class="stats" style="margin:10px 0"><div class="stat"><b>${ltr.length}</b><span>žvejybų</span></div><div class="stat"><b>${lf}</b><span>ešerių iš viso</span></div><div class="stat"><b>${lh?r1(lf/lh):"–"}</b><span>ešerių per valandą</span></div><div class="stat"><b style="color:${lt.length?col(avg(lt.map(x=>x.act))):"inherit"}">${r1(avg(lt.map(x=>x.act)))}</b><span>vid. faktinis aktyvumas</span></div></div>
+  <div class="small"><span class="pill" style="--c:${lr[1]}">${lr[0]}</span> ${lt.length<8?`Šios vietos modeliui reikia dar ${8-lt.length} žvejybų su orų duomenimis.`:""}</div>
+  <dl class="kv"><dt>Geriausi mėnesiai</dt><dd>${bm.length?bm.map(b=>`${b[0]} ${r1(b[1])} (${b[2]})`).join(", "):"–"}</dd><dt>Geriausio kibimo valandos</dt><dd>${bhs.length?bhs.map(b=>`${pad2(b[0])}:00 (${b[1]}×)`).join(", "):"–"}</dd><dt>Geriausios sąlygos</dt><dd style="white-space:normal">${bc.length?bc.map(b=>`${esc(b[0])} – ${r1(b[1])} (${b[2]})`).join("<br>"):"Per mažai duomenų (reikia ≥2 žvejybų su tomis sąlygomis)"}</dd></dl>
+  ${ltr.length?`<details><summary>Orų istorija šioje vietoje</summary><div class="scroll"><table><thead><tr><th>Data</th><th>Slėgis</th><th>Δ24 val.</th><th>Temp.</th><th>Vėjas</th><th>Debes.</th><th>Laimikis</th><th>Prog. / fakt.</th></tr></thead><tbody>${ltr.sort((a,b)=>b.date.localeCompare(a.date)).map(t=>{const w=t.wx||{},x=T.find(y=>y.t===t);return`<tr><td>${esc(t.date)}</td><td>${r0(w.p)}</td><td>${sg(w.dp24)}</td><td>${r1(w.T)}°</td><td>${dirName(w.wd)} ${r1(w.w)}</td><td>${r0(w.cc)} %</td><td>${r0(t.count)}</td><td>${x?r1(x.pred)+" / "+r1(x.act):"–"}</td></tr>`}).join("")}</tbody></table></div></details>`:""}
+  <div class="btnrow" style="margin-top:10px"><button class="btn sm" data-lf="${esc(l.id)}">Rodyti prognozę</button><label style="display:flex;gap:6px;align-items:center;flex:1;min-width:180px"><input data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Vietos pavadinimas" style="min-height:36px;padding:5px 9px"></label><button class="btn sm dan" data-ld="${esc(l.id)}">Pašalinti vietą</button></div></div>`}).join("");
+ $("#st").innerHTML=`<h2 style="margin-top:0">Asmeninis prognozės modelis</h2>
+ <div class="card"><div class="stats"><div class="stat"><b>${diary.length}</b><span>visų žvejybų</span></div><div class="stat"><b>${N}</b><span>ešerių žvejybų su orais</span></div><div class="stat"><b>${totalF}</b><span>ešerių sugauta</span></div><div class="stat"><b>${zero}</b><span>žvejybų be laimikio</span></div><div class="stat"><b>${hrs?r1(totalF/hrs):"–"}</b><span>ešerių per valandą</span></div></div>
+ <div style="margin:14px 0 6px"><span class="pill" style="--c:${R[1]}">Patikimumas: ${R[0]}</span></div><div class="meter"><i style="width:${Math.min(100,N/40*100)}%;background:${R[1]}"></i></div><div class="small" style="margin-top:4px">0 – 8 (įjungimas) – 20 – 40+ žvejybų</div>
+ <p style="font-size:15px">${esc(pmNow.status)}</p>
+ ${ev?`<p class="small">Kaip patikrinta: kiekviena žvejyba po vieną paliekama nuošalyje, modelis mokomas iš kitų ir lyginama jo prognozė su faktu. Bazinio modelio vid. paklaida ${r1(ev.maeB)} balo, su asmenine pataisa ${r1(ev.maeP)}. Prognozės ir fakto koreliacija r = ${r1(ev.r)}${N<20?" (su tiek duomenų – labai neapibrėžta)":""}.</p>`:`<p class="small">Kol įrašų mažiau nei 8, programa rodo tik bazinį modelį ir jūsų rezultatų suvestinę, bet nedaro išvadų.</p>`}
+ <p class="small">Faktinis rezultatas (1–10) = vidurkis iš jūsų įvertinto žuvų aktyvumo (aktyvios 8, vidutiniškai 5, pasyvios 2) ir laimikio per valandą balo${all.length>=6?" (procentilis tarp jūsų žvejybų)":" (fiksuotos ribos, kol žvejybų mažiau nei 6)"}.</p></div>
+ ${N?`<div class="top" style="margin-top:16px"><div class="card"><b>Prognozė ir faktas</b><div class="small">Taškai ant brūkšninės linijos – tiksli prognozė</div><div class="fig" id="fS"><svg id="svS"></svg></div></div>
+ <div class="card"><b>Kas jums iš tiesų veikia</b><div class="small">Vid. faktinis aktyvumas pagal sąlygas. Blyškios eilutės – mažiau nei 3 žvejybos, išvadų nedarykite. „Skirtumas“ – kiek faktas viršijo modelio prognozę.</div>
+ <div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Sąlyga</th><th>Žvejybų</th><th>Ešerių/val.</th><th>Faktas</th><th>Skirtumas</th></tr></thead><tbody>${binTable(T,Object.keys(BINS))}</tbody></table></div></div></div>`:""}
+ <h2>Mėgstamos vietos (${locs.length})</h2>${locCards||'<div class="msg">Mėgstamų vietų dar nėra. Pridėkite jas prognozės skirtuke („+ Į mėgstamas“) arba įrašydami žvejybą.</div>'}
+ <h2>Duomenys ir atsarginė kopija</h2><div class="card"><p style="margin-top:0">Dienoraštis saugomas tik šioje naršyklėje. Reguliariai pasidarykite atsarginę kopiją – išvalius naršyklės duomenis įrašai dings.</p>
+ <div class="btnrow"><button class="btn pri" id="exJ">Atsisiųsti kopiją (JSON)</button><button class="btn" id="exC">Eksportuoti į CSV (Excel)</button><button class="btn" id="cpJ">Kopijuoti kopiją</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-weight:400">Atkurti iš failo<input type="file" id="imJ" accept=".json,application/json" hidden></label></div>
+ <p class="small">Atkuriant įrašai sujungiami: tie patys įrašai atnaujinami, nauji pridedami, nieko neištrinama.</p></div>`;
+ if(N)reg($("#svS"),s=>scatter(s,T));
+ $("#st").querySelectorAll("[data-lf]").forEach(b=>b.addEventListener("click",()=>{const l=locs.find(x=>x.id===b.dataset.lf);if(l){location.hash="prognoze";choose({name:l.name,lat:l.lat,lon:l.lon,admin:"Mėgstama vieta"})}}));
+ $("#st").querySelectorAll("[data-ln]").forEach(i=>i.addEventListener("change",()=>{const l=locs.find(x=>x.id===i.dataset.ln);if(l&&i.value.trim()){l.name=i.value.trim();saveLocs();renderChips();toast("Pavadinimas pakeistas")}}));
+ $("#st").querySelectorAll("[data-ld]").forEach(b=>b.addEventListener("click",()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="Tikrai? Įrašai liks";return}locs=locs.filter(x=>x.id!==b.dataset.ld);saveLocs();renderChips();renderStats()}));
+ $("#exJ").addEventListener("click",()=>dl(`esheriu-dienorastis-${ymd(new Date())}.json`,backup(),"application/json"));
+ $("#exC").addEventListener("click",()=>dl(`esheriu-dienorastis-${ymd(new Date())}.csv`,"﻿"+csv(),"text/csv"));
+ $("#cpJ").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(backup());toast("Nukopijuota – įklijuokite į el. laišką ar užrašus")}catch(e){toast("Kopijuoti nepavyko")}});
+ $("#imJ").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);let a=0;
+  (j.locs||[]).forEach(l=>{if(l&&l.id&&!locs.some(x=>x.id===l.id)){locs.push(l)}});
+  (j.diary||[]).forEach(t=>{if(!t||!t.id)return;const i=diary.findIndex(x=>x.id===t.id);if(i>=0)diary[i]=t;else{diary.push(t);a++}});
+  saveDiary();saveLocs();renderChips();rescore();renderStats();toast(`Atkurta: ${a} nauji įrašai`)}catch(er){toast("Netinkamas failas")}};r.readAsText(f)})}
+const backup=()=>JSON.stringify({app:"esheriu-prognoze",version:1,exported:new Date().toISOString(),locs,diary},null,1);
+function csv(){const all=perchTrips(),cols=["Data","Pradžia","Trukmė val.","Vieta","Platuma","Ilguma","Rūšis","Sugauta","Per val.","Ilgis cm","Svoris g","Aktyvumas","Geriausias kibimas","Būdas","Masalas","Vandens t.","Ledas cm","Slėgis hPa","Slėgio Δ24","Slėgio Δ6","Temp.","Temp. Δ24","Vėjas m/s","Kryptis","Gūsiai","Debesuotumas %","Krituliai mm","Modelio prognozė","Faktinis","Stebėjimai","Komentarai"];
+ const q=v=>{const s=v==null?"":String(typeof v==="number"?Math.round(v*100)/100:v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ return[cols.join(";")].concat(diary.map(t=>{const w=t.wx||{},p=tripPred(t),a=isPerch(t)?actual(t,all):null;
+  return[t.date,t.start,t.dur,locs.find(l=>l.id===t.locId)?.name||t.locName,t.lat,t.lon,t.sp,t.count,rate(t),t.len,t.wt,ACTN[t.act]||"",t.bite,t.tech,t.lure,t.wtemp,t.ice,w.p,w.dp24,w.dp6,w.T,w.dT24,w.w,w.wd!=null?dirName(w.wd):"",w.g,w.cc,w.pr,p,a,t.obs,t.com].map(q).join(";")})).join("\n")}
+function dl(name,text,type){try{const b=new Blob([text],{type}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("Failas paruoštas: "+name)}catch(e){toast("Atsisiųsti nepavyko – naudokite „Kopijuoti kopiją“")}}
+
+renderChips();showTab();load();
+/* PWA: diegimas ir darbas be ryšio */
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+let instEv=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#inst").hidden=false});
+$("#inst").addEventListener("click",async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#inst").hidden=true});
+window.addEventListener("appinstalled",()=>{$("#inst").hidden=true;toast("Programėlė įdiegta")});
+window.addEventListener("offline",()=>toast("Nėra ryšio – rodomi paskutiniai išsaugoti duomenys"));
+}
+</script>
+</body>
+</html>
