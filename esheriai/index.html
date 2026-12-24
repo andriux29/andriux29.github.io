@@ -162,6 +162,7 @@ const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pad2=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const ltNow=()=>{try{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Vilnius",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}catch(e){const n=new Date();return ymd(n)+"T"+pad2(n.getHours())+":"+pad2(n.getMinutes())}};
 const pdt=s=>{const [a,b]=s.split("T");const [y,m,d]=a.split("-").map(Number);const [h,mi]=(b||"0:0").split(":").map(Number);return new Date(y,m-1,d,h||0,mi||0)};
 const dec=s=>s?(+s.slice(11,13))+(+s.slice(14,16))/60:null;
 const hhmm=h=>{if(h==null)return"–";const m=Math.round((((h%24)+24)%24)*60);return pad2(Math.floor(m/60)%24)+":"+pad2(m%60)};
@@ -379,7 +380,7 @@ function build(a,b){
    pp:g("precipitation_probability_max",t),sr:g("sunrise",t),ss:g("sunset",t),wdir:g("wind_direction_10m_dominant",t),moon:moon(new Date(y,mo-1,da))}}).filter(x=>x.per.length);
  const H=mkH(b,place.lat,place.lon),pm=pmFor(place.lat,place.lon);
  const S=H.map((h,i)=>score(feat(H,i),pm));
- const n=new Date(),key=ymd(n)+"T"+pad2(n.getHours())+":00";let nowI=H.findIndex(h=>h.iso===key);if(nowI<0)nowI=Math.max(0,H.findIndex(h=>h.dt>n)-1);
+ const key=ltNow().slice(0,13)+":00";let nowI=H.findIndex(h=>h.iso===key);if(nowI<0)nowI=Math.max(0,H.findIndex(h=>h.iso>key)-1);
  days.forEach(dd=>{dd.agg=dayAgg(H,S,dd.date,nowI,dd.conf)});
  return{days,H,S,nowI,pm,cur:b.current,at:new Date(),lat:b.latitude,lon:b.longitude,elev:b.elevation}}
 function dayAgg(H,S,date,nowI,dconf){const idx=[];H.forEach((h,i)=>{if(h.date===date&&S[i])idx.push(i)});if(!idx.length)return null;
@@ -567,7 +568,7 @@ function renderDiary(){
    <label class="span2">Vietos pavadinimas<input id="dLn" value="${esc(place.name)}" placeholder="pvz. Asvejos ežeras, Dubingių tiltas"></label>
    <label>Platuma<input id="dLat" inputmode="decimal" value="${place.lat}"></label><label>Ilguma<input id="dLon" inputmode="decimal" value="${place.lon}"></label>
    <div class="span2 btnrow"><button type="button" class="btn sm" id="dGps">Įrašyti GPS koordinates</button><span class="small">Pagal nutylėjimą – dabartinė prognozės vieta.</span></div></div>
-  <label>Data<input type="date" id="dDate" required value="${v("date",ymd(now))}"></label>
+  <label>Data<input type="date" id="dDate" required value="${v("date",ltNow().slice(0,10))}"></label>
   <label>Pradžia<input type="time" id="dStart" required value="${v("start","08:00")}"></label>
   <label>Trukmė, val.<input type="number" id="dDur" min="0.25" max="24" step="0.25" required value="${v("dur","3")}"></label>
   <label>Žuvų rūšis<select id="dSp">${["Ešerys","Lydeka","Starkis","Kuoja","Kita"].map(s=>`<option ${t&&t.sp===s?"selected":""}>${s}</option>`).join("")}</select></label>
