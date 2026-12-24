@@ -114,10 +114,13 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:22px}
 .stat span{font-size:13px;color:var(--mut)}
+.sup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.sup a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.btn.cof{background:#e8b33a;border-color:#e8b33a;color:#1b2a33;font-weight:700}
+@media(max-width:560px){.sup{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.load{animation:none}}
 @media(max-width:720px){.top,.wk{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.bar{margin-inline:28px}.day>button{grid-template-columns:56px 30px minmax(0,1fr) 42px 10px;gap:7px;padding:10px}.wd,.pr{display:none}.dn b{font-size:14px}.grid2{grid-template-columns:minmax(0,1fr)}.card{padding:14px}}
+@media(max-width:560px){.supTxt{display:none}#supTop svg{margin-right:0!important}.bar{margin-inline:28px}.day>button{grid-template-columns:56px 30px minmax(0,1fr) 42px 10px;gap:7px;padding:10px}.wd,.pr{display:none}.dn b{font-size:14px}.grid2{grid-template-columns:minmax(0,1fr)}.card{padding:14px}}
 </style>
 </head>
 <body>
@@ -127,6 +130,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
   <form class="search" id="f" autocomplete="off">
     <input id="q" type="search" placeholder="Vietovė arba koordinatės, pvz. Molėtai ar 55.23, 25.42" aria-label="Vietovės paieška">
     <button type="button" class="btn" id="gps">GPS</button>
+    <a class="btn cof" id="supTop" href="https://revolut.me/andriustuz" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none" title="Paremti autorių"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M10 24h36v14a16 16 0 0 1-16 16h-4A16 16 0 0 1 10 38z" fill="currentColor"/><path d="M46 28h4a8 8 0 0 1 0 16h-5" stroke="currentColor" stroke-width="5" fill="none"/></svg><span class="supTxt">Paremti</span></a>
     <button type="button" class="btn pri" id="inst" hidden>Įdiegti</button>
     <div class="sug" id="sug" hidden></div>
   </form>
@@ -138,6 +142,9 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
   <section id="t-savaitgalis" hidden><div id="wkOut"><div class="msg load">Kraunama…</div></div></section>
   <section id="t-dienorastis" hidden><div id="dia"></div></section>
   <section id="t-statistika" hidden><div id="st"></div></section>
+<div class="card" id="about" style="margin-top:28px"><b style="font-size:17px">Programėlė nemokama</b><p class="small" style="margin:6px 0 0">Jei ji padeda žvejoti, galite paremti autorių kava. Pastebėjote klaidą ar turite idėją? Parašykite – programėlė tobulinama pagal žvejų pasiūlymus.</p>
+  <div class="sup"><a class="btn cof" href="https://revolut.me/andriustuz" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M10 24h36v14a16 16 0 0 1-16 16h-4A16 16 0 0 1 10 38z" fill="currentColor"/><path d="M46 28h4a8 8 0 0 1 0 16h-5" stroke="currentColor" stroke-width="5" fill="none"/></svg>Paremti autorių (Revolut)</a><a class="btn" href="mailto:andriux29@gmail.com?subject=E%C5%A1eriai%20%E2%80%93%20pasi%C5%ABlymas&amp;body=K%C4%85%20pasteb%C4%97jai%20arba%20k%C4%85%20si%C5%ABlai%20patobulinti%3A%0A%0A%0A">Pasiūlyti patobulinimą</a></div>
+  <p class="small" style="margin:10px 0 0">Revolut: revolut.me/andriustuz · El. paštas: andriux29@gmail.com</p></div>
   <p class="note">Orų duomenys: Open-Meteo (atviri nacionalinių meteorologijos tarnybų modeliai; praeities valandos – modelių analizė, ne stočių matavimai; senesnės nei ~3 mėn. žvejybos – ERA5 reanalizė). Ešerių aktyvumo balas – <b>įvertis, ne matavimas</b>: jį sudaro skaidrios taisyklės, kurių kryptis paremta ešerių biologija arba žvejų patirtimi, o balų dydžiai yra prielaidos. Žymos: <span class="tg M">Mokslas</span> – kryptį patvirtina tyrimai, <span class="tg H">Hipotezė</span> – tikėtina, bet neįrodyta, <span class="tg A">Jūsų duomenys</span> – išmokta iš dienoraščio. Vandens temperatūros, ledo ir drumstumo programa nemato.</p>
 </div>
 <div class="toast" id="toast" hidden></div>
