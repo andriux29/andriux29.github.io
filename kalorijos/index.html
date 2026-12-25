@@ -240,7 +240,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
     </div>
     <div class="card" id="aiCard">
       <h2>Dirbtinis intelektas</h2>
-      <p class="txt" style="margin-bottom:12px">Maistą atpažįsta Claude. Reikia savo Anthropic API rakto – jį gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
+      <p class="txt" style="margin-bottom:12px">Maistą atpažįsta Claude. <span id="freeTxt"></span>Savo Anthropic API raktą gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
       <div class="form">
         <label class="full">API raktas<input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
         <label class="full">Modelis<select id="sModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – tiksliausias</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – greičiausias ir pigiausias</option></select></label>
@@ -284,10 +284,12 @@ const P='kal:';
 const get=(k,d=null)=>{try{const v=JSON.parse(localStorage.getItem(P+k));return v==null?d:v}catch(e){return d}};
 const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){toast('Nepavyko išsaugoti – atmintis pilna?',1)}};
 const DEF_EP='https://api.anthropic.com/v1/messages';
+/* Nemokamo režimo tarpinis serveris (Cloudflare Worker). Įrašyk jo adresą po įdiegimo. */
+const PROXY='';
 
 let profile=get('profile'),favs=get('favs',[]),weights=get('weights',[]),day=get('day-'+today(),{meals:[]});
 let S=get('settings',{key:'',model:'claude-sonnet-5-5',ep:''});
-let blob64=null,items=[],meta=null,mode='ph',mtype='',range=7;
+let lastRem=null,blob64=null,items=[],meta=null,mode='ph',mtype='',range=7;
 
 let tt;function toast(t,err){const e=$('toast');e.textContent=t;e.className='toast on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>e.className='toast',3200)}
 
@@ -335,7 +337,7 @@ function renderHome(){
   }else{$('rB').textContent=fmt(s.k);$('rS').textContent='kcal suvalgyta';$('ring').style.strokeDashoffset=326.7;
     const e=s.p*4+s.c*4+s.f*9||1;[['P',s.p,4],['C',s.c,4],['F',s.f,9]].forEach(([k,v,m])=>{$('m'+k).textContent=fmt(v)+' g';$('e'+k).style.width=(v*m/e*100)+'%'})}
   let b='';
-  if(!S.key&&!S.ep)b+=`<button class="banner" type="button" data-go="prof">Įvesk AI raktą, kad galėtum skaičiuoti iš nuotraukų<b>Nustatyti</b></button>`;
+  if(!S.key&&!S.ep&&!PROXY)b+=`<button class="banner" type="button" data-go="prof">Įvesk AI raktą, kad galėtum skaičiuoti iš nuotraukų<b>Nustatyti</b></button>`;
   if(!profile)b+=`<button class="banner" type="button" data-go="prof" style="margin-top:${b?10:0}px">Nustatyk dienos kalorijų tikslą<b>Nustatyti</b></button>`;
   $('banners').innerHTML=b;$('banners').style.display=b?'block':'none';
   $('dayT').textContent=fmt(s.k)+' kcal';
@@ -402,16 +404,19 @@ const FORMAT=`Atsakyk TIK galiojančiu JSON, be jokio kito teksto:
 {"dish":"trumpas viso valgio pavadinimas lietuviškai","items":[{"name":"produktas lietuviškai","grams":skaičius,"kcal":skaičius,"protein":gramai,"carbs":gramai,"fat":gramai}],"confidence":"aukštas|vidutinis|žemas","comment":"vienas trumpas sakinys lietuviškai: kas labiausiai lemia paklaidą"}
 Jei maisto nėra, grąžink "items":[] ir paaiškinimą "comment".`;
 async function ask(prompt,img){
-  const ep=S.ep||DEF_EP;if(!S.key&&ep===DEF_EP)throw{code:'nokey'};
+  const ep=S.ep||(S.key?DEF_EP:PROXY);if(!ep)throw{code:'nokey'};const viaProxy=!S.key;
   const content=[];if(img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}});content.push({type:'text',text:prompt});
   const h={'content-type':'application/json','anthropic-version':'2023-06-01'};
   if(S.key){h['x-api-key']=S.key;h['anthropic-dangerous-direct-browser-access']='true'}
   let r;try{r=await fetch(ep,{method:'POST',headers:h,body:JSON.stringify({model:S.model,max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:'net'}}
-  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:r.status,message:m}}
+  const rem=r.headers.get('x-remaining');
+  if(!r.ok){let m='',t='';try{const e=(await r.json()).error;m=e.message;t=e.type}catch(e){}throw{code:t==='daily_limit'?'limit':r.status,message:m}}
+  if(viaProxy&&rem!==null&&rem!=='')lastRem=Number(rem);
   const j=await r.json();return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
 }
 function errText(e){
   if(e.code==='nokey')return'Įvesk API raktą skiltyje „Profilis“.';
+  if(e.code==='limit')return'Šiandienos nemokami skaičiavimai baigėsi. Grįžk rytoj arba įvesk savo API raktą profilyje.';
   if(e.code==='net')return'Nėra ryšio su internetu.';
   if(e.code===401)return'Neteisingas API raktas.';
   if(e.code===403)return'Raktas neturi teisės naudoti šio modelio.';
@@ -431,7 +436,7 @@ $('go').onclick=async()=>{
     const t=await ask(prompt,img);const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     meta={dish:String(j.dish||''),confidence:String(j.confidence||''),comment:String(j.comment||'')};
     items=(Array.isArray(j.items)?j.items:[]).map(it=>{const g=Math.max(1,Number(it.grams)||100);return{name:String(it.name||'Produktas'),g,k:(Number(it.kcal)||0)/g,p:(Number(it.protein)||0)/g,c:(Number(it.carbs)||0)/g,f:(Number(it.fat)||0)/g}});
-    renderRes();if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);
+    renderRes();if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);else if(lastRem!==null)toast('Šiandien liko nemokamų skaičiavimų: '+lastRem);
     $('resC').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){toast(e&&e.code!==undefined?errText(e):'Nepavyko perskaityti atsakymo. Pabandyk dar kartą.',1);if(e&&e.code==='nokey')go('prof')}
   finally{$('pv').classList.remove('busy');$('go').textContent='Skaičiuoti kalorijas';canGo()}
@@ -483,6 +488,7 @@ function drawW(){
 const wro=new ResizeObserver(drawW);wro.observe(ws);
 
 /* ---------- settings & data ---------- */
+$('freeTxt').textContent=PROXY?'Kelis kartus per dieną galima skaičiuoti nemokamai, be rakto. Neribotai – su savo raktu. ':'Reikia API rakto. ';
 $('sKey').value=S.key;$('sModel').value=S.model;$('sEp').value=S.ep;
 $('sSave').onclick=()=>{S={key:$('sKey').value.trim(),model:$('sModel').value,ep:$('sEp').value.trim()};set('settings',S);renderHome();toast('Nustatymai išsaugoti')};
 $('sTest').onclick=async()=>{$('sSave').click();$('sTest').disabled=true;$('sTest').textContent='Tikrinama…';
