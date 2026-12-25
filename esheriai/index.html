@@ -26,6 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Gro
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
 h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
 h3{font-size:17px;margin:0 0 10px}
+.hd1{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#bLang{flex:none;font-weight:700;min-width:48px;min-height:44px}
 .sub{color:var(--mut);margin:0 0 18px;font-size:15px}
 .search{position:relative;display:flex;gap:8px}
 .search input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
@@ -125,7 +126,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <div class="wrap">
-  <h1>Orai ir ešerių kibimas</h1>
+  <div class="hd1"><h1>Orai ir ešerių kibimas</h1><button type="button" class="btn sm" id="bLang" title="Kalba / Language" aria-label="Kalba / Language">EN</button></div>
   <p class="sub">Tikslios vietos orų prognozė iš 7 orų modelių (ECMWF, DWD ICON, NOAA GFS, MET Norway, Météo-France, UK Met Office, GEM) ir ešerių aktyvumo įvertis, kuris mokosi iš jūsų žvejybų.</p>
   <form class="search" id="f" autocomplete="off">
     <input id="q" type="search" placeholder="Vietovė arba koordinatės, pvz. Molėtai ar 55.23, 25.42" aria-label="Vietovės paieška">
@@ -143,7 +144,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:32px}
   <section id="t-dienorastis" hidden><div id="dia"></div></section>
   <section id="t-statistika" hidden><div id="st"></div></section>
 <div class="card" id="about" style="margin-top:28px"><b style="font-size:17px">Programėlė nemokama</b><p class="small" style="margin:6px 0 0">Jei ji padeda žvejoti, galite paremti autorių kava. Pastebėjote klaidą ar turite idėją? Parašykite – programėlė tobulinama pagal žvejų pasiūlymus.</p>
-  <div class="sup"><a class="btn cof" href="https://revolut.me/andriustuz" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M10 24h36v14a16 16 0 0 1-16 16h-4A16 16 0 0 1 10 38z" fill="currentColor"/><path d="M46 28h4a8 8 0 0 1 0 16h-5" stroke="currentColor" stroke-width="5" fill="none"/></svg>Paremti autorių (Revolut)</a><a class="btn" href="mailto:andriux29@gmail.com?subject=E%C5%A1eriai%20%E2%80%93%20pasi%C5%ABlymas&amp;body=K%C4%85%20pasteb%C4%97jai%20arba%20k%C4%85%20si%C5%ABlai%20patobulinti%3A%0A%0A%0A">Pasiūlyti patobulinimą</a></div>
+  <div class="sup"><a class="btn cof" href="https://revolut.me/andriustuz" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M10 24h36v14a16 16 0 0 1-16 16h-4A16 16 0 0 1 10 38z" fill="currentColor"/><path d="M46 28h4a8 8 0 0 1 0 16h-5" stroke="currentColor" stroke-width="5" fill="none"/></svg>Paremti autorių (Revolut)</a><a class="btn" id="sugMail" href="mailto:andriux29@gmail.com">Pasiūlyti patobulinimą</a></div>
   <p class="small" style="margin:10px 0 0">Revolut: revolut.me/andriustuz · El. paštas: andriux29@gmail.com</p></div>
   <p class="note">Orų duomenys: Open-Meteo (atviri nacionalinių meteorologijos tarnybų modeliai; praeities valandos – modelių analizė, ne stočių matavimai; senesnės nei ~3 mėn. žvejybos – ERA5 reanalizė). Ešerių aktyvumo balas – <b>įvertis, ne matavimas</b>: jį sudaro skaidrios taisyklės, kurių kryptis paremta ešerių biologija arba žvejų patirtimi, o balų dydžiai yra prielaidos. Žymos: <span class="tg M">Mokslas</span> – kryptį patvirtina tyrimai, <span class="tg H">Hipotezė</span> – tikėtina, bet neįrodyta, <span class="tg A">Jūsų duomenys</span> – išmokta iš dienoraščio. Vandens temperatūros, ledo ir drumstumo programa nemato.</p>
 </div>
@@ -162,7 +163,7 @@ const MON=["sau","vas","kov","bal","geg","bir","lie","rgp","rgs","spa","lap","gr
 const MONL=["Sausis","Vasaris","Kovas","Balandis","Gegužė","Birželis","Liepa","Rugpjūtis","Rugsėjis","Spalis","Lapkritis","Gruodis"];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const r1=v=>v==null||isNaN(v)?"–":(Math.round(v*10)/10).toLocaleString("lt-LT");
+const r1=v=>v==null||isNaN(v)?"–":(Math.round(v*10)/10).toLocaleString(LOC());
 const r0=v=>v==null||isNaN(v)?"–":Math.round(v);
 const sg=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+r1(Math.abs(v));
 const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
@@ -211,6 +212,157 @@ function sunCalc(d,lat,lon){const rad=Math.PI/180,N=Math.floor((d-new Date(d.get
  const noon=12-lon/15-eot/60+tz;return[noon-H,noon+H]}
 const DIRS=["Š","ŠR","R","PR","P","PV","V","ŠV"];
 const dirName=a=>a==null?"–":DIRS[Math.round(a/45)%8];
+
+/* ---------- kalba LT / EN (kaip Žvyrkelyje) ---------- */
+let LANG=(()=>{try{const v=localStorage.getItem("es_lang");if(v==="lt"||v==="en")return v}catch(e){}const ls=navigator.languages||[navigator.language||"lt"];return ls.some(l=>/^lt/i.test(l))?"lt":"en"})();
+const LOC=()=>LANG==="en"?"en-GB":"lt-LT";
+const I18N_D={
+"Orai ir ešerių kibimas":"Weather & perch bite",
+"Tikslios vietos orų prognozė iš 7 orų modelių (ECMWF, DWD ICON, NOAA GFS, MET Norway, Météo-France, UK Met Office, GEM) ir ešerių aktyvumo įvertis, kuris mokosi iš jūsų žvejybų.":"Weather forecast for your exact spot from 7 weather models (ECMWF, DWD ICON, NOAA GFS, MET Norway, Météo-France, UK Met Office, GEM), plus a perch activity estimate that learns from your fishing trips.",
+"Vietovė arba koordinatės, pvz. Molėtai ar 55.23, 25.42":"Place or coordinates","Vietovės paieška":"Search for a place",
+"Paremti autorių":"Support the author","Paremti":"Support","Įdiegti":"Install","Paremti autorių (Revolut)":"Support the author (Revolut)","Pasiūlyti patobulinimą":"Suggest an improvement",
+"Prognozė":"Forecast","Savaitgalis":"Weekend","Dienoraštis":"Diary","Statistika ir vietos":"Stats & spots","Kraunama prognozė…":"Loading forecast…","Kraunama…":"Loading…",
+"Programėlė nemokama":"This app is free","Jei ji padeda žvejoti, galite paremti autorių kava. Pastebėjote klaidą ar turite idėją? Parašykite – programėlė tobulinama pagal žvejų pasiūlymus.":"If it helps your fishing, you can buy the author a coffee. Found a bug or have an idea? Get in touch – the app is improved based on anglers' suggestions.",
+"Revolut: revolut.me/andriustuz · El. paštas: andriux29@gmail.com":"Revolut: revolut.me/andriustuz · Email: andriux29@gmail.com",
+"Orų duomenys: Open-Meteo (atviri nacionalinių meteorologijos tarnybų modeliai; praeities valandos – modelių analizė, ne stočių matavimai; senesnės nei ~3 mėn. žvejybos – ERA5 reanalizė). Ešerių aktyvumo balas –":"Weather data: Open-Meteo (open models from national weather services; past hours are model analysis, not station measurements; trips older than ~3 months use the ERA5 reanalysis). The perch activity score is",
+"įvertis, ne matavimas":"an estimate, not a measurement",
+": jį sudaro skaidrios taisyklės, kurių kryptis paremta ešerių biologija arba žvejų patirtimi, o balų dydžiai yra prielaidos. Žymos:":": it is built from transparent rules whose direction comes from perch biology or anglers' experience, while the point values are assumptions. Labels:",
+"– kryptį patvirtina tyrimai,":"– direction supported by research,","– tikėtina, bet neįrodyta,":"– plausible but unproven,","– išmokta iš dienoraščio. Vandens temperatūros, ledo ir drumstumo programa nemato.":"– learned from your diary. The app cannot see water temperature, ice or water clarity.",
+"Mokslas":"Science","Hipotezė":"Hypothesis","Jūsų duomenys":"Your data",
+"Sekmadienis":"Sunday","Pirmadienis":"Monday","Antradienis":"Tuesday","Trečiadienis":"Wednesday","Ketvirtadienis":"Thursday","Penktadienis":"Friday","Šeštadienis":"Saturday",
+"Sk":"Su","Pr":"Mo","An":"Tu","Tr":"We","Kt":"Th","Pn":"Fr","Še":"Sa",
+"sau":"Jan","vas":"Feb","kov":"Mar","bal":"Apr","geg":"May","bir":"Jun","lie":"Jul","rgp":"Aug","rgs":"Sep","spa":"Oct","lap":"Nov","gru":"Dec",
+"Sausis":"January","Vasaris":"February","Kovas":"March","Balandis":"April","Gegužė":"May","Birželis":"June","Liepa":"July","Rugpjūtis":"August","Rugsėjis":"September","Spalis":"October","Lapkritis":"November","Gruodis":"December",
+"Š":"N","ŠR":"NE","R":"E","PR":"SE","P":"S","PV":"SW","V":"W","ŠV":"NW",
+"Labai aukštas":"Very high","Aukštas":"High","Vidutinis":"Medium","Žemas":"Low",
+"Giedra":"Clear","Mažai debesuota":"Partly cloudy","Debesuota":"Cloudy","Rūkas":"Fog","Dulksna":"Drizzle","Lijundra":"Freezing rain","Lietus":"Rain","Sniegas":"Snow","Liūtys":"Showers","Snieguotos liūtys":"Snow showers","Perkūnija":"Thunderstorm",
+"Jaunatis":"New moon","Augantis pjautuvas":"Waxing crescent","Priešpilnis":"First quarter","Augantis mėnulis":"Waxing gibbous","Pilnatis":"Full moon","Dylantis mėnulis":"Waning gibbous","Delčia":"Last quarter","Dylantis pjautuvas":"Waning crescent",
+"ECMWF (Europa)":"ECMWF (Europe)","DWD ICON (Vokietija)":"DWD ICON (Germany)","NOAA GFS (JAV)":"NOAA GFS (USA)","GEM (Kanada)":"GEM (Canada)",
+"Nepavyko išsaugoti naršyklėje – pasidarykite atsarginę kopiją!":"Could not save in the browser – make a backup!",
+"Lietuva":"Lithuania","Mėgstama vieta":"Favourite spot","Įvestos koordinatės":"Entered coordinates","koordinatės":"coordinates","Mano vieta (GPS)":"My location (GPS)",
+/* veiksniai */
+"Naktis":"Night","Ešeriai – regėjimu besimaitinantys dienos plėšrūnai; naktį aktyvumas labai mažas.":"Perch are daytime predators that hunt by sight; activity at night is very low.",
+"Ryto / vakaro valandos":"Dawn / dusk hours","Tyrimai rodo ešerių maitinimosi pikus ryte ir vakare, keičiantis apšvietimui.":"Studies show perch feeding peaks in the morning and evening, as the light changes.",
+"Dienos vidurys":"Middle of the day","Vidutinis dienos aktyvumas.":"Average daytime activity.","Apsiniaukę dieną":"Overcast day","Ryški saulė":"Bright sun",
+"Žiemos vidurys: vanduo šalčiausias, medžiagų apykaita lėta.":"Midwinter: the water is at its coldest and metabolism is slow.","Vėlyva žiema: lėta medžiagų apykaita, po ledu gali mažėti deguonies.":"Late winter: slow metabolism, and oxygen may drop under the ice.","Paskutinis ledas: prieš nerštą ešeriai maitinasi aktyviau.":"Last ice: perch feed more actively before spawning.","Nerštas (vanduo ~7–12 °C) – kibimas nepastovus.":"Spawning (water ~7–12 °C) – the bite is unreliable.","Po neršto maitinimasis atsigauna.":"Feeding recovers after spawning.","Šiltas vanduo – aktyvus maitinimasis.":"Warm water – active feeding.","Karštis – aktyvumas labiau ryte ir vakare.":"Heat – activity shifts to morning and evening.","Vėstantis vanduo: ešeriai būriuojasi ir aktyviai maitinasi.":"Cooling water: perch school up and feed actively.","Vanduo šąla – aktyvumas palaipsniui mažėja.":"The water is getting cold – activity gradually drops.","Ankstyvasis ledas dažnai geras; šaltas atviras vanduo – vidutiniškai.":"Early ice is often good; cold open water is average.",
+"Greitas slėgio pokytis":"Rapid pressure change","Ryškus slėgio pokytis":"Marked pressure change","Lėtai krentantis slėgis":"Slowly falling pressure","Stabilus slėgis":"Stable pressure","Vidutinis slėgio pokytis":"Moderate pressure change","Slėgio tendencija nežinoma":"Pressure trend unknown","Trūksta ankstesnių valandų duomenų.":"Data for earlier hours is missing.",
+"Kelias dienas stabilūs orai":"Several days of settled weather","Nepastovūs orai per 72 val.":"Unsettled weather over 72 h","Staigus atšalimas":"Sudden cooling","Atšilimas šaltuoju sezonu":"Warming in the cold season","Stabili temperatūra":"Stable temperature","Temperatūros pokytis":"Temperature change",
+"Beveik štilis":"Almost calm","Silpnas–vidutinis vėjas":"Light to moderate wind","Vidutinis vėjas":"Moderate wind","Stiprokas vėjas":"Fairly strong wind","Stiprus vėjas":"Strong wind","Stiprūs gūsiai":"Strong gusts",
+"Bazinis modelis kryptį vertina neutraliai – jos poveikis priklauso nuo telkinio krantų. Jūsų dienoraštis gali tai išmokti.":"The base model treats direction as neutral – its effect depends on the shoreline. Your diary can teach the app.",
+"Nesaugu ir nepastovu.":"Unsafe and unreliable.","Smarkūs krituliai":"Heavy precipitation","Nedideli krituliai, apsiniaukę":"Light precipitation, overcast","Mažesnis apšvietimas.":"Less light.",
+"Derinys: artėja frontas":"Combination: approaching front","Slėgis greitai krenta ir stiprėja vėjas.":"Pressure is falling fast and the wind is picking up.","Derinys: giedra po fronto":"Combination: clear skies after a front","Kylantis slėgis, giedra ir atšalimas – dažnai pasyvus kibimas.":"Rising pressure, clear skies and cooling – the bite is often slow.","Derinys: stabilu, apsiniaukę, nedidelis vėjas":"Combination: stable, overcast, light wind","Dažnai minimos palankios sąlygos.":"Conditions anglers often call favourable.","Asmeninė pataisa":"Personal adjustment",
+/* dienoraščio reikšmės */
+"Aktyvios":"Active","Vidutiniškai":"Moderately active","Pasyvios":"Inactive","Ešerys":"Perch","Lydeka":"Pike","Starkis":"Zander","Kuoja":"Roach","Kita":"Other",
+"Vertikali žvejyba: mormyška":"Vertical fishing: jig (mormyshka)","Vertikali žvejyba: balansyras":"Vertical fishing: balance jig","Vertikali žvejyba: blizgė":"Vertical fishing: spoon","Spiningas: jigas":"Spinning: jig","Spiningas: voblerys":"Spinning: crankbait","Spiningas: sukriukė":"Spinning: inline spinner","Plūdinė":"Float fishing",
+"Slėgio tendencija (24 val.)":"Pressure trend (24 h)","Slėgio kitimo greitis (6 val.)":"Speed of pressure change (6 h)","Vėjo stiprumas":"Wind strength","Vėjo kryptis":"Wind direction","Debesuotumas":"Cloud cover","Temperatūros pokytis (24 val.)":"Temperature change (24 h)","Paros laikas":"Time of day","Mėnuo":"Month","Mėnulio fazė":"Moon phase","Slėgio tendencija":"Pressure trend","Slėgio kitimo greitis":"Speed of pressure change",
+"krenta":"falling","kyla":"rising","stabilus":"stable","lėtas":"slow","vidutinis":"moderate","greitas":"fast","silpnas (<3 m/s)":"light (<3 m/s)","vidutinis (3–7)":"moderate (3–7)","stiprus (>7)":"strong (>7)","šiaurės":"northerly","rytų":"easterly","pietų":"southerly","vakarų":"westerly","giedra":"clear","dalinis":"partial","apsiniaukę":"overcast","šąla":"cooling","šyla":"warming","stabili":"stable","naktis":"night","rytas":"morning","vakaras":"evening","diena":"midday","jaunatis ±2 d.":"new moon ±2 d","pilnatis ±2 d.":"full moon ±2 d","kitos fazės":"other phases",
+"Nepakanka duomenų":"Not enough data","Pradinis – mažas patikimumas":"Early stage – low reliability","Vidutinis patikimumas":"Medium reliability","Didesnis patikimumas":"Higher reliability",
+/* paieška, GPS, klaidos */
+"Vietovė nerasta. Galite įvesti koordinates, pvz. 55.23, 25.42":"Place not found. You can enter coordinates, e.g. 55.23, 25.42","Paieška nepasiekiama – patikrinkite interneto ryšį":"Search is unavailable – check your internet connection","Nustatoma vieta…":"Finding your location…","GPS nepasiekiamas":"GPS unavailable","naršyklė nepalaiko":"not supported by this browser","leidimas nesuteiktas":"permission denied",
+"Nepavyko gauti prognozės. Patikrinkite interneto ryšį ir atidarykite šį failą įprastoje naršyklėje (Chrome, Safari, Edge).":"Could not load the forecast. Check your internet connection and open the app in a regular browser (Chrome, Safari, Edge).",
+"Modeliai gerai sutaria":"Models agree well","Modeliai sutaria vidutiniškai":"Models agree moderately","Modeliai menkai sutaria – prognozė neužtikrinta":"Models disagree – the forecast is uncertain",
+"(ribos 1–10)":"(limits 1–10)","dabar":"now","praeitis (analizė)":"past (analysis)","prognozė →":"forecast →","Temperatūra, °C":"Temperature, °C","Vėjas ir gūsiai, m/s":"Wind and gusts, m/s","mažesnis tikslumas →":"less accurate →",
+/* savaitgalis */
+"Sąlygos gerėja":"Conditions improving","Sąlygos blogėja":"Conditions worsening","Panašiai kaip dieną prieš":"Similar to the day before","Valandinių duomenų šiai dienai nėra.":"No hourly data for this day.","Rekomenduojama":"Recommended","Geriausias langas:":"Best window:","Pasikliautinumas:":"Confidence:","Orai geriausiu metu":"Weather in the best window","Temperatūra":"Temperature","Vėjas":"Wind","Slėgis":"Pressure","Krituliai":"Precipitation","Tendencija":"Trend","Visos geros valandos":"All good hours","Kodėl toks balas?":"Why this score?","Prognozė dar neįkelta.":"The forecast has not loaded yet.","Savaitgalio dienų prognozėje nėra.":"There are no weekend days in the forecast.",
+/* pagrindinis vaizdas */
+"Ešerių aktyvumas":"Perch activity","Dabar":"Now","Šiandien":"Today","Rytoj":"Tomorrow","Geriausias 3 val. langas":"Best 3-hour window","(praėjo)":"(passed)","Geros valandos šiandien":"Good hours today","Kodėl dabar toks balas?":"Why this score right now?","+ Į mėgstamas":"+ Add to favourites",
+"Pokytis per 6 / 12 / 24 val.":"Change over 6 / 12 / 24 h","Prognozė per 24 val.":"Forecast for next 24 h","Drėgmė":"Humidity","Temp. pokytis per parą":"Temp. change in 24 h","Saulė":"Sun","Mėnulis":"Moon","Plačiau":"More",
+"Įvertintas ešerių aktyvumas – modelio įvertis, ne matavimas":"Estimated perch activity – a model estimate, not a measurement","Aktyvumas kas valandą, 48 val.":"Hourly activity, 48 h","Pilkas fonas – naktis":"Grey background = night","Orų duomenys – prognozė ir modelių analizė":"Weather data – forecast and model analysis","Slėgio tendencija: 72 val. atgal ir 72 val. į priekį":"Pressure trend: past 72 h and next 72 h","Ištisinė – praeitis (modelių analizė)":"Solid – past (model analysis)","Brūkšninė – prognozė":"Dashed – forecast","Vėjas ir temperatūra, 48 val.":"Wind and temperature, 48 h","Vėjo greitis":"Wind speed","Gūsiai":"Gusts","14 dienų temperatūra":"14-day temperature","Maks. (vidurkis)":"Max (average)","Min. (vidurkis)":"Min (average)","Modelių sklaida":"Model spread","Krituliai, mm":"Precipitation, mm","Prognozė dienomis":"Daily forecast",
+"Spalvotame langelyje – dienos ešerių aktyvumo balas (60 % geriausias 3 val. langas + 40 % šviesaus paros meto vidurkis). Taškas – orų modelių sutarimas. Paspauskite dieną.":"The coloured box is the day's perch activity score (60% best 3-hour window + 40% daylight average). The dot shows how well the weather models agree. Tap a day for details.",
+"Kaip skaičiuojamas aktyvumo balas":"How the activity score is calculated","Kiekvienai valandai: bazė 5 + veiksnių taškai, ribos 1–10. Veiksniai: paros laikas ir šviesa":"For every hour: base 5 + factor points, limited to 1–10. Factors: time of day and light",", sezonas":", season",", slėgio pokytis per 6 ir 24 val.":", pressure change over 6 and 24 h",", orų stabilumas per 72 val.":", weather stability over 72 h",", temperatūros pokytis per parą":", temperature change in 24 h",", vėjas ir gūsiai":", wind and gusts",", debesuotumas":", cloud cover",", krituliai":", precipitation",", veiksnių deriniai (artėjantis frontas, giedra po fronto, stabilūs apsiniaukę orai)":", factor combinations (approaching front, clear skies after a front, stable overcast weather)",", mėnulis ±0,2":", moon ±0.2",
+"įjungiama tik turint ≥8 žvejybų ir tik jei ji iš tiesų sumažina paklaidą tikrinant su jūsų įrašais.":"is switched on only with ≥8 trips, and only if it really reduces the error when checked against your records.",
+"Pridėta prie mėgstamų vietų":"Added to favourite spots","Valandinių duomenų šiai dienai nėra – aktyvumas neįvertintas.":"No hourly data for this day – activity was not estimated.","Šaltinis":"Source","Orai":"Weather","Maks.":"Max","Min.":"Min","Vidurkis":"Average",
+/* dienoraštis */
+"nėra duomenų":"no data","laikas nerastas":"time not found","trūksta duomenų":"data missing","ERA5 reanalizė (Open-Meteo archyvas)":"ERA5 reanalysis (Open-Meteo archive)","Open-Meteo modelių analizė / prognozė":"Open-Meteo model analysis / forecast",
+"+ Nauja vieta":"+ New spot","Redaguoti žvejybą":"Edit trip","Nauja žvejyba":"New trip","Vieta":"Spot","Vietos pavadinimas":"Spot name","pvz. Asvejos ežeras, Dubingių tiltas":"e.g. Lake Asveja, Dubingiai bridge","Platuma":"Latitude","Ilguma":"Longitude","Įrašyti GPS koordinates":"Use GPS coordinates","Pagal nutylėjimą – dabartinė prognozės vieta.":"Default: the current forecast location.","Data":"Date","Pradžia":"Start","Trukmė, val.":"Duration, h","Žuvų rūšis":"Species","Sugauta, vnt.":"Number caught","Žuvų aktyvumas":"Fish activity","Nenurodyta":"Not specified","Didžiausios ilgis, cm":"Largest fish, length, cm","Didžiausios svoris, g":"Largest fish, weight, g","Geriausias kibimas, laikas":"Best bite, time","Būdas":"Technique","Masalas":"Lure","pvz. 3 g volframo mormyška, raudonas karoliukas":"e.g. 6 cm soft plastic, 7 g jig head","Vandens temperatūra, °C":"Water temperature, °C","Ledo storis, cm":"Ice thickness, cm","Jūsų orų ir vandens stebėjimai":"Your weather and water observations","pvz. vanduo drumstas, sninga, kibo tik prie dugno":"e.g. murky water, snowing, bites only near the bottom","Komentarai":"Comments","Išsaugoti pakeitimus":"Save changes","Išsaugoti žvejybą":"Save trip","Atšaukti":"Cancel",
+"Orai (slėgis ir jo pokytis per 6/24 val., temperatūra, vėjas, gūsiai, debesuotumas, krituliai, drėgmė, mėnulis) pridedami automatiškai pagal vietą ir laiką. Žvejybos be laimikio (0 žuvų) – tokie pat svarbūs duomenys.":"Weather (pressure and its 6/24 h change, temperature, wind, gusts, cloud cover, precipitation, humidity, moon) is added automatically from the place and time. Trips with no catch (0 fish) are just as valuable.",
+"Įrašų dar nėra. Po kiekvienos žvejybos įrašykite rezultatą – net ir nulinį.":"No entries yet. Record the result after every trip – even a zero.","Atsarginė kopija ir eksportas – skirtuke":"Backup and export are in the tab",
+"Sugauta":"Caught","Modelio prognozė:":"Model forecast:","Faktinis rezultatas:":"Actual result:","Skirtumas:":"Difference:","Orų duomenys dar negauti – bus pridėti, kai atsiras interneto ryšys.":"Weather data not loaded yet – it will be added once you are online.","Redaguoti":"Edit","Ištrinti":"Delete","Gauti orus":"Get weather","Įrašas ištrintas":"Entry deleted","Tikrai ištrinti?":"Really delete?","Gaunama…":"Loading…","Be pavadinimo":"Unnamed","Patikrinkite koordinates":"Check the coordinates","Įveskite sugautų žuvų skaičių (gali būti 0)":"Enter the number of fish caught (can be 0)","Išsaugota. Gaunami orų duomenys…":"Saved. Loading weather data…","Išsaugota su orų duomenimis":"Saved with weather data","Išsaugota be orų – bus pridėti vėliau":"Saved without weather – it will be added later","Išsaugota":"Saved",
+/* statistika */
+"Modelio prognozė":"Model forecast","Faktinis rezultatas":"Actual result","žvejybų":"trips","ešerių iš viso":"perch in total","ešerių per valandą":"perch per hour","vid. faktinis aktyvumas":"avg. actual activity","Geriausi mėnesiai":"Best months","Geriausio kibimo valandos":"Best bite hours","Geriausios sąlygos":"Best conditions","Per mažai duomenų (reikia ≥2 žvejybų su tomis sąlygomis)":"Too little data (needs ≥2 trips in the same conditions)","Orų istorija šioje vietoje":"Weather history at this spot","Δ24 val.":"Δ24 h","Temp.":"Temp.","Debes.":"Cloud","Laimikis":"Catch","Prog. / fakt.":"Fcst / actual","Rodyti prognozę":"Show forecast","Pašalinti vietą":"Remove spot","Asmeninis prognozės modelis":"Personal forecast model","visų žvejybų":"trips in total","ešerių žvejybų su orais":"perch trips with weather","ešerių sugauta":"perch caught","žvejybų be laimikio":"trips with no catch","0 – 8 (įjungimas) – 20 – 40+ žvejybų":"0 – 8 (switches on) – 20 – 40+ trips",
+"Kol įrašų mažiau nei 8, programa rodo tik bazinį modelį ir jūsų rezultatų suvestinę, bet nedaro išvadų.":"With fewer than 8 entries the app shows only the base model and a summary of your results, and draws no conclusions.",
+"Prognozė ir faktas":"Forecast vs. actual","Taškai ant brūkšninės linijos – tiksli prognozė":"Dots on the dashed line = accurate forecast","Kas jums iš tiesų veikia":"What really works for you","Vid. faktinis aktyvumas pagal sąlygas. Blyškios eilutės – mažiau nei 3 žvejybos, išvadų nedarykite. „Skirtumas“ – kiek faktas viršijo modelio prognozę.":"Average actual activity by conditions. Faded rows have fewer than 3 trips – don't draw conclusions. “Difference” is how much the result beat the model forecast.","Sąlyga":"Condition","Žvejybų":"Trips","Ešerių/val.":"Perch/h","Faktas":"Actual","Skirtumas":"Difference",
+"Mėgstamų vietų dar nėra. Pridėkite jas prognozės skirtuke („+ Į mėgstamas“) arba įrašydami žvejybą.":"No favourite spots yet. Add them in the Forecast tab (“+ Add to favourites”) or when you record a trip.","Duomenys ir atsarginė kopija":"Data and backup","Dienoraštis saugomas tik šioje naršyklėje. Reguliariai pasidarykite atsarginę kopiją – išvalius naršyklės duomenis įrašai dings.":"The diary is stored only in this browser. Back it up regularly – clearing your browser data deletes the entries.","Atsisiųsti kopiją (JSON)":"Download backup (JSON)","Eksportuoti į CSV (Excel)":"Export to CSV (Excel)","Kopijuoti kopiją":"Copy backup","Atkurti iš failo":"Restore from file","Atkuriant įrašai sujungiami: tie patys įrašai atnaujinami, nauji pridedami, nieko neištrinama.":"Restoring merges entries: matching entries are updated, new ones are added, nothing is deleted.",
+"Pavadinimas pakeistas":"Name changed","Tikrai? Įrašai liks":"Sure? Entries will stay","Nukopijuota – įklijuokite į el. laišką ar užrašus":"Copied – paste it into an email or a note","Kopijuoti nepavyko":"Could not copy","Netinkamas failas":"Invalid file","Atsisiųsti nepavyko – naudokite „Kopijuoti kopiją“":"Download failed – use “Copy backup”","Programėlė įdiegta":"App installed","Nėra ryšio – rodomi paskutiniai išsaugoti duomenys":"You are offline – showing the last saved data",
+/* CSV */
+"Trukmė val.":"Duration h","Rūšis":"Species","Per val.":"Per hour","Ilgis cm":"Length cm","Svoris g":"Weight g","Aktyvumas":"Activity","Geriausias kibimas":"Best bite","Vandens t.":"Water temp","Ledas cm":"Ice cm","Slėgis hPa":"Pressure hPa","Slėgio Δ24":"Pressure Δ24","Slėgio Δ6":"Pressure Δ6","Vėjas m/s":"Wind m/s","Kryptis":"Direction","Debesuotumas %":"Cloud cover %","Krituliai mm":"Precipitation mm","Faktinis":"Actual","Stebėjimai":"Observations"
+};
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const X=a=>{if(own(I18N_D,a))return I18N_D[a];const c=a.charAt(0).toUpperCase()+a.slice(1);return own(I18N_D,c)?I18N_D[c].toLowerCase():a};
+const LV={"labai aukštas":"very high","aukštas":"high","vidutinis":"moderate","žemas":"low"},lv=a=>LV[a.toLowerCase()]||a;
+const CFE={"aukštas":"high","vidutinis":"medium","žemas":"low","aukšto":"high","vidutinio":"medium","žemo":"low"},cfe=a=>CFE[a.toLowerCase()]||a;
+const DAYRE=/(Šiandien|Sekmadienis|Pirmadienis|Antradienis|Trečiadienis|Ketvirtadienis|Penktadienis|Šeštadienis)/g,dayx=s=>s.replace(DAYRE,X);
+const DR="ŠR|ŠV|PR|PV|Š|R|P|V|–",MO="sau|vas|kov|bal|geg|bir|lie|rgp|rgs|spa|lap|gru";
+const CNT={Alytaus:"Alytus",Kauno:"Kaunas","Klaipėdos":"Klaipėda","Marijampolės":"Marijampolė","Panevėžio":"Panevėžys","Šiaulių":"Šiauliai","Tauragės":"Tauragė","Telšių":"Telšiai",Utenos:"Utena",Vilniaus:"Vilnius"};
+const plc=s=>own(I18N_D,s)?I18N_D[s]:s.replace(/^Taškas /,"Point ");
+const SCP=s=>s.replace(/^vietos „(.+)“ žvejybų$/,(m,a)=>`trips at “${plc(a)}”`).replace(/^visų vietų žvejybų \(½ svorio – kitų vietų sąlygos gali skirtis\)$/,"trips across all spots (½ weight – conditions elsewhere may differ)");
+const LOWD=/\s*Abiem dienomis numatomas silpnas aktyvumas\.$/,lowd=(s,f)=>{const l=LOWD.test(s);return f(s.replace(LOWD,""))+(l?" Low activity is expected on both days.":"")};
+const I18N_R=[
+[/^Kraunama prognozė: ([\s\S]+)…$/,(m,a)=>"Loading forecast: "+plc(a)+"…"],[/^Savaitgalio žvejyba: ([\s\S]+)$/,(m,a)=>"Weekend fishing: "+plc(a)],[/^Taškas (-?[\d.]+, -?[\d.]+)$/,"Point $1"],
+[/^(?:.*, )?(\S+) apskritis$/,(m,a)=>(CNT[a]||a)+" County"],
+[/^(Sk|Pr|An|Tr|Kt|Pn|Še) (\d+)$/,(m,a,b)=>X(a)+" "+b],[new RegExp(`^(\\d+) (${MO})$`),(m,a,b)=>a+" "+X(b)],
+[new RegExp(`^(.+), (\\d+) (${MO})$`),(m,a,b,c)=>a.replace(/\((\S+)\)/,(n,q)=>"("+X(q).replace(/^./,x=>x.toUpperCase())+")").replace(DAYRE,X)+", "+b+" "+X(c)],
+[/^(Labai aukštas|Aukštas|Vidutinis|Žemas) aktyvumas$/,(m,a)=>lv(a).replace(/^./,x=>x.toUpperCase())+" activity"],
+[/^Ešerių aktyvumas: (.+)$/,(m,a)=>"Perch activity: "+lv(a)],[/^Maitinimosi aktyvumas: (.+)$/,(m,a)=>"Feeding activity: "+lv(a)],[/^Pasikliautinumas: (.+)$/,(m,a)=>"Confidence: "+cfe(a)],[/^Patikimumas: (.+)$/,(m,a)=>"Reliability: "+X(a)],
+[new RegExp(`^(${DR}) (\\S+) m/s$`),(m,a,b)=>X(a)+" "+b+" m/s"],[new RegExp(`^(${DR}) (\\S+) m/s, gūsiai (iki )?(\\S+)$`),(m,a,b,c,d)=>X(a)+" "+b+" m/s, gusts "+(c?"to ":"")+d],[new RegExp(`^(${DR}) ([\\d.,–]+)$`),(m,a,b)=>X(a)+" "+b],
+[/^(\S+) hPa, (\S+) per 24 val\.$/,"$1 hPa, $2 in 24 h"],
+[/^(\S+): (\S+)\/10 – (.+) numatomas aktyvumas\. Geriausias langas: (.+)\.$/,(m,a,b,c,d)=>`${X(a)}: ${b}/10 – ${lv(c)} expected activity. Best window: ${d}.`],
+[/^Abi dienos panašios[\s\S]+$/,m=>lowd(m,s=>dayx(s).replace("Abi dienos panašios","The days look similar").replace(/ – rinkitės pagal savo planus\.$/," – choose whichever suits your plans."))],
+[/^(Šiandien|\S+dienis): \S+\/10, langas [\s\S]+$/,m=>lowd(m,s=>dayx(s).replace(/, langas /g,", window "))],[/^Abiem dienomis numatomas silpnas aktyvumas\.$/,"Low activity is expected."],
+[/^Tai tikimybinis įvertis, ne garantija: orų prognozė (\S+) pasikliautinumo, o kibimo modelis remiasi prielaidomis( ir jūsų žvejybų duomenimis)?\.$/,(m,a,b)=>`This is a probability-based estimate, not a guarantee: weather forecast confidence is ${cfe(a)}, and the bite model relies on assumptions${b?" and your own trip data":""}.`],
+[/^Asmeninis modelis neįjungtas: įrašyta (\d+) ešerių žvejybų su orų duomenimis, reikia bent 8\.$/,"Personal model is off: $1 perch trips with weather data recorded, at least 8 needed."],
+[/^Asmeninis modelis taikomas: (\d+) (.+)\. Patikrinus paliekant po vieną žvejybą, vid\. paklaida sumažėjo nuo (\S+) iki (\S+) balo\.$/,(m,a,b,c,d)=>`Personal model is on: ${a} ${SCP(b)}. In leave-one-out testing the average error fell from ${c} to ${d} points.`],
+[/^Asmeninis modelis netaikomas: su (\d+) žvejybų jis dar netikslina prognozės \(paklaida (\S+) → (\S+)\)\.$/,"Personal model is not applied: with $1 trips it does not improve the forecast yet (error $2 → $3)."],
+[/^Pataisa pagal (\d+) (.+)\.$/,(m,a,b)=>`Adjustment based on ${a} ${SCP(b)}.`],
+[/^Bazė 5 \+ veiksniai = (\S+)(?: · asmeninė pataisa (\S+))? →$/,(m,a,b)=>`Base 5 + factors = ${a}${b?" · personal adjustment "+b:""} →`],
+[/^Sezonas: (.+)$/,(m,a)=>"Season: "+X(a).replace(/^./,x=>x.toUpperCase())],[/^Mėnulis: (.+)$/,(m,a)=>"Moon: "+X(a)],[/^Vėjo kryptis: (.+)$/,(m,a)=>"Wind direction: "+X(a)],
+[/^Debesuotumas (\S+) %: mažesnis apšvietimas gali prailginti aktyvų maitinimąsi\.$/,"Cloud cover $1%: lower light may extend active feeding."],[/^Debesuotumas (\S+) %: skaidriame vandenyje ešeriai dieną dažnai traukiasi gilyn\.$/,"Cloud cover $1%: in clear water perch often move deeper during the day."],
+[/^(\S+) hPa per 6 val\., (\S+) per 24 val\. – staigi orų permaina\. Tyrimų išvados apie slėgį prieštaringos\.$/,"$1 hPa in 6 h, $2 in 24 h – an abrupt weather change. Research on pressure is contradictory."],[/^(\S+) hPa per 24 val\.$/,"$1 hPa in 24 h."],[/^(\S+) hPa per 24 val\. Hipotezė: prieš orų permainą žuvys kartais suaktyvėja\.$/,"$1 hPa in 24 h. Hypothesis: fish sometimes become more active before a weather change."],
+[/^Slėgis per 72 val\. svyravo (tik )?(\S+) hPa\.$/,(m,a,b)=>`Pressure varied by ${a?"only ":""}${b} hPa over 72 h.`],
+[/^Paros vid\. oro temperatūra (\S+)°\. Staigus vandens atšalimas mažina žuvų aktyvumą; oras – tik netiesioginis vandens rodiklis\.$/,"Daily mean air temperature $1°. Sudden cooling of the water lowers fish activity; air is only an indirect indicator of water."],[/^(\S+)° per parą\.$/,"$1° in 24 h."],
+[/^(\S+) m\/s – lygiame skaidriame vandenyje ešeriai atsargesni\.$/,"$1 m/s – perch are warier in calm, clear water."],[/^(\S+) m\/s – bangavimas mažina apšvietimą ir maišo vandenį\.$/,"$1 m/s – ripples cut the light and mix the water."],[/^(\S+) m\/s – sunkiau valdyti masalą ir jausti kibimą\.$/,"$1 m/s – harder to control the lure and feel bites."],[/^Iki (\S+) m\/s\.$/,"Up to $1 m/s."],[/^(\S+) mm\/val\.$/,"$1 mm/h."],
+[/^Apšviesta (\d+) %\. Antraeilis veiksnys – patikimų įrodymų ešeriams nėra\.$/,"$1% illuminated. A secondary factor – there is no solid evidence for perch."],
+[/^(.+), jutiminė (\S+)°$/,(m,a,b)=>X(a)+", feels like "+b+"°"],[/^(\S+° … \S+°), krituliai (\S+) mm(?: \((\d+) %\))?$/,(m,a,b,c)=>`${a}, precip. ${b} mm${c?` (${c}%)`:""}`],
+[/^(Jaunatis|Augantis pjautuvas|Priešpilnis|Augantis mėnulis|Pilnatis|Dylantis mėnulis|Delčia|Dylantis pjautuvas), (\d+) %$/,(m,a,b)=>X(a)+", "+b+"%"],
+[/^Šaltinis: Open-Meteo, (\S+), (\S+) \((\S+) m\) tinklelio taškas\. Gauta (\S+)\. Šiandien modeliai skiriasi iki (\S+)°\.$/,"Source: Open-Meteo, grid point $1, $2 ($3 m). Updated $4. Today the models differ by up to $5°."],
+[/^\/10 · (\S+) · (.+)$/,(m,a,b)=>"/10 · "+a+" · "+X(b)],
+[/^„Mokslas“ reiškia|^\.\s+„Mokslas“ reiškia/,"."],
+[/^Geriausias langas (\S+) · geros valandos (.+) · pasikliautinumas (\S+) ·$/,(m,a,b,c)=>`Best window ${a} · good hours ${b} · confidence ${cfe(c)} ·`],[/^Veiksniai geriausio lango viduryje \((\S+)\):$/,"Factors in the middle of the best window ($1):"],
+[/^(\S+dienis), (.+)\.$/,(m,a,b)=>X(a)+", "+X(b)+"."],
+[/^(Modeliai .+?) \(maks\. temp\. skirtumas tarp modelių (\S+)°\)\. Gūsiai iki (\S+) m\/s(?:, sniego ~(\S+) cm)?\.(?: Kritulių tikimybė (\d+) %\.)? Modelių: (\d) iš 7\.$/,(m,a,b,c,d,e,f)=>`${X(a)} (max. temp. difference between models ${b}°). Gusts up to ${c} m/s${d?`, snow ~${d} cm`:""}.${e?` Chance of precipitation ${e}%.`:""} Models: ${f} of 7.`],
+[/^Įrašai \((\d+)\)$/,"Entries ($1)"],[/^Mėgstamos vietos \((\d+)\)$/,"Favourite spots ($1)"],[/^(\S+) val\. · (\S+)$/,(m,a,b)=>a+" h · "+X(b)],[/^\((\S+)\/val\.\)$/,"($1/h)"],[/^Didžiausia (.+)$/,"Largest $1"],[/^Geriausias kibimas (\S+)$/,"Best bite $1"],
+[new RegExp(`^(\\S+) hPa \\((\\S+) / 24 val\\.\\) · (\\S+)° \\((\\S+) per parą\\) · (${DR}) (\\S+) m/s, gūsiai (\\S+) · debesuotumas (\\S+) % · krituliai (\\S+) mm · (.+)$`),(m,a,b,c,d,e,f,g,h,i,j)=>`${a} hPa (${b} / 24 h) · ${c}° (${d} in 24 h) · ${X(e)} ${f} m/s, gusts ${g} · cloud ${h}% · precip. ${i} mm · ${X(j)}`],
+[/^Šaltinis: (.+)$/,(m,a)=>"Source: "+X(a)],[/^Stebėjimai: ([\s\S]+)$/,"Observations: $1"],
+[/^(Vertikali žvejyba: \S+|Spiningas: \S+|Drop-shot|Plūdinė|Kita)( · [\s\S]+)$/,(m,a,b)=>X(a)+b.replace(/ · vanduo (\S+°)/," · water $1").replace(/ · ledas (\S+ cm)$/," · ice $1")],
+[/^GPS nepasiekiamas: (.+)$/,(m,a)=>"GPS unavailable: "+X(a)],[/^Nepavyko: (.+)$/,(m,a)=>"Failed: "+X(a)],[/^Atkurta: (\d+) nauji įrašai$/,"Restored: $1 new entries"],[/^Failas paruoštas: (.+)$/,"File ready: $1"],
+[/^Šios vietos modeliui reikia dar (\d+) žvejybų su orų duomenimis\.$/,"The model for this spot needs $1 more trips with weather data."],
+[new RegExp(`^((?:${"Sausis|Vasaris|Kovas|Balandis|Gegužė|Birželis|Liepa|Rugpjūtis|Rugsėjis|Spalis|Lapkritis|Gruodis"}) \\S+ \\(\\d+\\)(?:, )?)+$`),m=>m.replace(/[A-ZŠŽ][a-ząčęėįšųūž]+/g,X)],
+[/^([^:]+): (.+) – (\S+) \((\d+)\)$/,(m,a,b,c,d)=>own(I18N_D,a)?`${X(a)}: ${X(b)} – ${c} (${d})`:m],
+[/^Kaip patikrinta: kiekviena žvejyba po vieną paliekama nuošalyje, modelis mokomas iš kitų ir lyginama jo prognozė su faktu\. Bazinio modelio vid\. paklaida (\S+) balo, su asmenine pataisa (\S+)\. Prognozės ir fakto koreliacija r = ([^\s(]+?)( \(su tiek duomenų – labai neapibrėžta\))?\.$/,(m,a,b,c,d)=>`How it is tested: each trip is held out in turn, the model is trained on the others, and its forecast is compared with the result. Average error of the base model: ${a} points; with personal adjustment: ${b}. Forecast–result correlation r = ${c}${d?" (very uncertain with this little data)":""}.`],
+[/^Faktinis rezultatas \(1–10\) = vidurkis iš jūsų įvertinto žuvų aktyvumo \(aktyvios 8, vidutiniškai 5, pasyvios 2\) ir laimikio per valandą balo \((procentilis tarp jūsų žvejybų|fiksuotos ribos, kol žvejybų mažiau nei 6)\)\.$/,(m,a)=>`Actual result (1–10) = average of the fish activity you rated (active 8, moderate 5, inactive 2) and a score for catch per hour (${a[0]==="p"?"percentile among your trips":"fixed thresholds until you have 6 trips"}).`]
+];
+const METHOD_EN=". “Science” means research supports the direction of the effect (e.g. perch hunt by sight and are most active at twilight), but not the exact point values – all of those are assumptions. The influence of pressure, wind direction and the moon on fish has not been proven, so they carry less weight or are judged only from your own data. The personal adjustment";
+function trx(t){if(own(I18N_D,t))return I18N_D[t];if(/„Mokslas“ reiškia/.test(t))return METHOD_EN;for(const [re,f] of I18N_R)if(re.test(t))return t.replace(re,f);return t}
+function tr(s){if(LANG!=="en"||s==null||!/[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/.test(s))return s;const m=String(s).match(/^(\s*)([\s\S]*?)(\s*)$/);return m[1]+trx(m[2].replace(/\s*\n\s*/g," "))+m[3]}
+const I18N_A=["placeholder","title","aria-label"],I18N_O=new WeakMap();
+const i18nSkip=e=>/^(SCRIPT|STYLE)$/i.test(e.tagName)||(e.classList&&e.classList.contains("notr"));
+function trText(n){const v=n.nodeValue;if(!v||!v.trim())return;const o=I18N_O.get(n);if(o&&o.en===v)return;if(n.parentElement&&n.parentElement.closest(".notr"))return;const t=tr(v);if(t!==v){I18N_O.set(n,{lt:v,en:t});n.nodeValue=t}}
+function trAttrs(e){if(!e.getAttribute)return;for(const a of I18N_A){const v=e.getAttribute(a);if(!v)continue;const t=tr(v);if(t!==v){e.setAttribute("data-lt-"+a,v);e.setAttribute(a,t)}}}
+function trTree(root){if(LANG!=="en"||!root)return;if(root.nodeType===3){trText(root);return}if(root.nodeType!==1||i18nSkip(root))return;trAttrs(root);const w=document.createTreeWalker(root,5,{acceptNode:n=>n.nodeType===1&&i18nSkip(n)?2:1});let n;while((n=w.nextNode()))n.nodeType===3?trText(n):trAttrs(n)}
+let i18nQ=[],i18nP=false;
+const i18nObs=new MutationObserver(ms=>{for(const m of ms){if(m.type==="childList")m.addedNodes.forEach(x=>i18nQ.push([x,0]));else if(m.type==="characterData")i18nQ.push([m.target,0]);else i18nQ.push([m.target,1])}
+ if(!i18nP){i18nP=true;queueMicrotask(()=>{i18nP=false;const q=i18nQ;i18nQ=[];if(LANG!=="en")return;for(const [x,k] of q)if(x.isConnected)k?trAttrs(x):trTree(x)})}});
+function restoreLT(){const w=document.createTreeWalker(document.body,5);let n;while((n=w.nextNode())){if(n.nodeType===3){const o=I18N_O.get(n);if(o&&n.nodeValue===o.en)n.nodeValue=o.lt}else for(const a of I18N_A){const lt=n.getAttribute("data-lt-"+a);if(lt!=null){n.setAttribute(a,lt);n.removeAttribute("data-lt-"+a)}}}}
+const MAIL={lt:["Ešeriai – pasiūlymas","Ką pastebėjai arba ką siūlai patobulinti:\n\n\n"],en:["Ešeriai (perch app) – suggestion","What did you notice, or what would you improve?\n\n\n"]};
+function applyLang(){document.documentElement.lang=LANG;$("#bLang").textContent=LANG==="en"?"LT":"EN";
+ const m=MAIL[LANG];$("#sugMail").href="mailto:andriux29@gmail.com?subject="+encodeURIComponent(m[0])+"&body="+encodeURIComponent(m[1]);
+ if(LANG==="en"){document.title=I18N_D["Orai ir ešerių kibimas"];trTree(document.body);i18nObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_A})}
+ else{i18nObs.disconnect();i18nQ=[];restoreLT();document.title="Orai ir ešerių kibimas"}}
+function setLang(l){LANG=l;try{localStorage.setItem("es_lang",l)}catch(e){}
+ const keep=[...document.querySelectorAll("#df input,#df select,#df textarea")].map(e=>[e.id,e.value]);
+ applyLang();renderChips();rescore();showTab();
+ if(keep.length&&$("#df")){keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e)e.value=v});$("#dNew").hidden=$("#dLoc").value!=="_new"}}
+$("#bLang").addEventListener("click",()=>setLang(LANG==="en"?"lt":"en"));
 
 /* ---------- saugykla ---------- */
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -345,7 +497,7 @@ $("#sug").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&
 document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("#sug").hidden=true});
 function hl(){[...$("#sug").children].forEach((b,i)=>b.classList.toggle("on",i===sel))}
 async function geo(v){
- try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=10&language=lt&format=json&countryCode=LT`);const j=await r.json();
+ try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=10&language=${LANG}&format=json&countryCode=LT`);const j=await r.json();
   sugs=(j.results||[]).map(x=>({name:x.name,lat:x.latitude,lon:x.longitude,admin:[x.admin2,x.admin1].filter(Boolean).join(", ")}));sel=-1;
   $("#sug").innerHTML=sugs.length?sugs.map((s,i)=>`<button type="button" data-i="${i}">${esc(s.name)} <small>${esc(s.admin)}</small></button>`).join(""):'<button type="button" disabled>Vietovė nerasta. Galite įvesti koordinates, pvz. 55.23, 25.42</button>';
   $("#sug").hidden=false}catch(e){$("#sug").innerHTML='<button type="button" disabled>Paieška nepasiekiama – patikrinkite interneto ryšį</button>';$("#sug").hidden=false}}
@@ -479,7 +631,7 @@ function wkRec(W){const v=W.filter(w=>w.a);if(!v.length)return"";
  return`<div class="card" style="border-left:5px solid ${col(best.a.s)}"><b style="font-size:18px">${nm(best)}: ${r1(best.a.s)}/10 – ${lvl(best.a.s).toLowerCase()} numatomas aktyvumas. Geriausias langas: ${win(D.H,best.a.best)}.</b>
  <p style="margin:8px 0 0">${close?`Abi dienos panašios (${o.map(w=>nm(w)+" "+r1(w.a.s)).join(", ")}) – rinkitės pagal savo planus.`:o.length?`${o.map(w=>`${nm(w)}: ${r1(w.a.s)}/10, langas ${win(D.H,w.a.best)}`).join("; ")}.`:""}
  ${best.a.s<4?" Abiem dienomis numatomas silpnas aktyvumas.":""}</p>
- <p class="small" style="margin:8px 0 0">Tai tikimybinis įvertis, ne garantija: orų prognozė ${best.a.conf[0].toLowerCase()} pasikliautinumo, o kibimo modelis remiasi prielaidomis${D.pm.on?" ir jūsų žvejybų duomenimis":""}.</p></div>`}
+ <p class="small" style="margin:8px 0 0">Tai tikimybinis įvertis, ne garantija: orų prognozė ${best.a.conf[0].toLowerCase().replace(/as$/,"o").replace(/is$/,"io")} pasikliautinumo, o kibimo modelis remiasi prielaidomis${D.pm.on?" ir jūsų žvejybų duomenimis":""}.</p></div>`}
 function renderWeekend(){const el=$("#wkOut");if(!D){el.innerHTML='<div class="msg">Prognozė dar neįkelta.</div>';return}
  const W=weekend();if(!W||!W.length){el.innerHTML='<div class="msg">Savaitgalio dienų prognozėje nėra.</div>';return}
  const v=W.filter(w=>w.a),bestS=v.length?Math.max(...v.map(w=>w.a.s)):null;
@@ -578,13 +730,13 @@ function renderDiary(){
   <label>Data<input type="date" id="dDate" required value="${v("date",ltNow().slice(0,10))}"></label>
   <label>Pradžia<input type="time" id="dStart" required value="${v("start","08:00")}"></label>
   <label>Trukmė, val.<input type="number" id="dDur" min="0.25" max="24" step="0.25" required value="${v("dur","3")}"></label>
-  <label>Žuvų rūšis<select id="dSp">${["Ešerys","Lydeka","Starkis","Kuoja","Kita"].map(s=>`<option ${t&&t.sp===s?"selected":""}>${s}</option>`).join("")}</select></label>
+  <label>Žuvų rūšis<select id="dSp">${["Ešerys","Lydeka","Starkis","Kuoja","Kita"].map(s=>`<option value="${s}" ${t&&t.sp===s?"selected":""}>${s}</option>`).join("")}</select></label>
   <label>Sugauta, vnt.<input type="number" id="dCnt" min="0" step="1" required value="${v("count","")}"></label>
   <label>Žuvų aktyvumas<select id="dAct"><option value="">Nenurodyta</option>${Object.entries(ACTN).map(([k,n])=>`<option value="${k}" ${t&&t.act===k?"selected":""}>${n}</option>`).join("")}</select></label>
   <label>Didžiausios ilgis, cm<input type="number" id="dLen" min="0" step="0.5" value="${v("len")}"></label>
   <label>Didžiausios svoris, g<input type="number" id="dWt" min="0" step="1" value="${v("wt")}"></label>
   <label>Geriausias kibimas, laikas<input type="time" id="dBite" value="${v("bite")}"></label>
-  <label>Būdas<select id="dTech">${TECH.map(s=>`<option ${t&&t.tech===s?"selected":""}>${s}</option>`).join("")}</select></label>
+  <label>Būdas<select id="dTech">${TECH.map(s=>`<option value="${esc(s)}" ${t&&t.tech===s?"selected":""}>${s}</option>`).join("")}</select></label>
   <label class="span2">Masalas<input id="dLure" value="${v("lure")}" placeholder="pvz. 3 g volframo mormyška, raudonas karoliukas"></label>
   <label>Vandens temperatūra, °C<input type="number" id="dWT" step="0.1" value="${v("wtemp")}"></label>
   <label>Ledo storis, cm<input type="number" id="dIce" min="0" step="1" value="${v("ice")}"></label>
@@ -607,7 +759,7 @@ function tripCard(t,all){const p=tripPred(t),a=isPerch(t)?actual(t,all):null,r=r
  ${isPerch(t)?`<div class="cmp"><span>Modelio prognozė: <b style="color:${p!=null?col(p):"var(--mut)"}">${r1(p)}</b></span><span>Faktinis rezultatas: <b style="color:${a!=null?col(a):"var(--mut)"}">${r1(a)}</b></span>${p!=null&&a!=null?`<span>Skirtumas: <b>${sg(a-p)}</b></span>`:""}</div>`:""}
  <div class="small">${w?`${r0(w.p)} hPa (${sg(w.dp24)} / 24 val.) · ${r1(w.T)}° (${sg(w.dT24)} per parą) · ${dirName(w.wd)} ${r1(w.w)} m/s, gūsiai ${r0(w.g)} · debesuotumas ${r0(w.cc)} % · krituliai ${r1(w.pr)} mm · ${moon(pdt(t.date+"T12:00")).name.toLowerCase()}<br>Šaltinis: ${esc(t.wsrc)}`:"Orų duomenys dar negauti – bus pridėti, kai atsiras interneto ryšys."}</div>
  ${t.tech||t.lure?`<div class="small">${esc(t.tech)}${t.lure?" · "+esc(t.lure):""}${t.wtemp?` · vanduo ${esc(t.wtemp)}°`:""}${t.ice?` · ledas ${esc(t.ice)} cm`:""}</div>`:""}
- ${t.obs?`<div class="small">Stebėjimai: ${esc(t.obs)}</div>`:""}${t.com?`<div style="font-size:14px">${esc(t.com)}</div>`:""}
+ ${t.obs?`<div class="small">Stebėjimai: ${esc(t.obs)}</div>`:""}${t.com?`<div class="notr" style="font-size:14px">${esc(t.com)}</div>`:""}
  <div class="btnrow"><button class="btn sm" data-act="edit" data-id="${esc(t.id)}">Redaguoti</button><button class="btn sm dan" data-act="del" data-id="${esc(t.id)}">Ištrinti</button>${!t.fs?`<button class="btn sm" data-act="wx" data-id="${esc(t.id)}">Gauti orus</button>`:""}</div></div>`}
 async function tripAction(e){const b=e.currentTarget,id=b.dataset.id,t=diary.find(x=>x.id===id);if(!t)return;
  if(b.dataset.act==="edit"){editId=id;renderDiary();window.scrollTo({top:$("#dia").offsetTop-60,behavior:"smooth"})}
@@ -671,8 +823,8 @@ function renderStats(){const all=perchTrips(),T=prepT(all),N=T.length,R=rel(N),e
  $("#st").querySelectorAll("[data-lf]").forEach(b=>b.addEventListener("click",()=>{const l=locs.find(x=>x.id===b.dataset.lf);if(l){location.hash="prognoze";choose({name:l.name,lat:l.lat,lon:l.lon,admin:"Mėgstama vieta"})}}));
  $("#st").querySelectorAll("[data-ln]").forEach(i=>i.addEventListener("change",()=>{const l=locs.find(x=>x.id===i.dataset.ln);if(l&&i.value.trim()){l.name=i.value.trim();saveLocs();renderChips();toast("Pavadinimas pakeistas")}}));
  $("#st").querySelectorAll("[data-ld]").forEach(b=>b.addEventListener("click",()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="Tikrai? Įrašai liks";return}locs=locs.filter(x=>x.id!==b.dataset.ld);saveLocs();renderChips();renderStats()}));
- $("#exJ").addEventListener("click",()=>dl(`esheriu-dienorastis-${ymd(new Date())}.json`,backup(),"application/json"));
- $("#exC").addEventListener("click",()=>dl(`esheriu-dienorastis-${ymd(new Date())}.csv`,"﻿"+csv(),"text/csv"));
+ $("#exJ").addEventListener("click",()=>dl(`${LANG==="en"?"perch-diary":"eseriu-dienorastis"}-${ymd(new Date())}.json`,backup(),"application/json"));
+ $("#exC").addEventListener("click",()=>dl(`${LANG==="en"?"perch-diary":"eseriu-dienorastis"}-${ymd(new Date())}.csv`,"﻿"+csv(),"text/csv"));
  $("#cpJ").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(backup());toast("Nukopijuota – įklijuokite į el. laišką ar užrašus")}catch(e){toast("Kopijuoti nepavyko")}});
  $("#imJ").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);let a=0;
   (j.locs||[]).forEach(l=>{if(l&&l.id&&!locs.some(x=>x.id===l.id)){locs.push(l)}});
@@ -681,11 +833,11 @@ function renderStats(){const all=perchTrips(),T=prepT(all),N=T.length,R=rel(N),e
 const backup=()=>JSON.stringify({app:"esheriu-prognoze",version:1,exported:new Date().toISOString(),locs,diary},null,1);
 function csv(){const all=perchTrips(),cols=["Data","Pradžia","Trukmė val.","Vieta","Platuma","Ilguma","Rūšis","Sugauta","Per val.","Ilgis cm","Svoris g","Aktyvumas","Geriausias kibimas","Būdas","Masalas","Vandens t.","Ledas cm","Slėgis hPa","Slėgio Δ24","Slėgio Δ6","Temp.","Temp. Δ24","Vėjas m/s","Kryptis","Gūsiai","Debesuotumas %","Krituliai mm","Modelio prognozė","Faktinis","Stebėjimai","Komentarai"];
  const q=v=>{const s=v==null?"":String(typeof v==="number"?Math.round(v*100)/100:v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
- return[cols.join(";")].concat(diary.map(t=>{const w=t.wx||{},p=tripPred(t),a=isPerch(t)?actual(t,all):null;
-  return[t.date,t.start,t.dur,locs.find(l=>l.id===t.locId)?.name||t.locName,t.lat,t.lon,t.sp,t.count,rate(t),t.len,t.wt,ACTN[t.act]||"",t.bite,t.tech,t.lure,t.wtemp,t.ice,w.p,w.dp24,w.dp6,w.T,w.dT24,w.w,w.wd!=null?dirName(w.wd):"",w.g,w.cc,w.pr,p,a,t.obs,t.com].map(q).join(";")})).join("\n")}
+ return[cols.map(tr).join(";")].concat(diary.map(t=>{const w=t.wx||{},p=tripPred(t),a=isPerch(t)?actual(t,all):null;
+  return[t.date,t.start,t.dur,locs.find(l=>l.id===t.locId)?.name||t.locName,t.lat,t.lon,tr(t.sp),t.count,rate(t),t.len,t.wt,tr(ACTN[t.act]||""),t.bite,tr(t.tech),t.lure,t.wtemp,t.ice,w.p,w.dp24,w.dp6,w.T,w.dT24,w.w,w.wd!=null?tr(dirName(w.wd)):"",w.g,w.cc,w.pr,p,a,t.obs,t.com].map(q).join(";")})).join("\n")}
 function dl(name,text,type){try{const b=new Blob([text],{type}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("Failas paruoštas: "+name)}catch(e){toast("Atsisiųsti nepavyko – naudokite „Kopijuoti kopiją“")}}
 
-renderChips();showTab();load();
+applyLang();renderChips();showTab();load();
 /* PWA: diegimas ir darbas be ryšio */
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 let instEv=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#inst").hidden=false});
