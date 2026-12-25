@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff4d2e">
+<meta name="description" content="Nufotografuok maistą – dirbtinis intelektas suskaičiuos kalorijas ir makroelementus. Lietuviška kalorijų skaičiuoklė.">
+<title>Kalorijos iš nuotraukos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3f0,#0d0d0e);--card:light-dark(#ffffff,#19191b);--ink:light-dark(#16130f,#f3f1ee);--mut:light-dark(#77706a,#9a958f);
+--soft:light-dark(#efece8,#242427);--line:light-dark(#e6e2dd,#2c2c30);
+--acc:#ff4d2e;--accs:light-dark(#ffe6e0,#3a1d17);--p:#2fb36b;--c:#ffb020;--f:#4f7cff;
+--sh:0 1px 2px rgba(20,15,10,.04),0 8px 24px -12px rgba(20,15,10,.18);--r:22px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 14px}
+.hd small{color:var(--mut);font-weight:600;font-size:14px;display:block}
+.hd h1{font-size:28px;line-height:1.1;font-weight:800;margin:0;letter-spacing:-.02em}
+.logo{width:42px;height:42px;border-radius:13px;flex:none}
+.view{display:none;flex-direction:column;gap:14px;animation:in .25s ease}.view.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.view,.scan,.mb i,.bars i,#ring circle{animation:none!important;transition:none!important}}
+.card{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.card h2{font-size:18px;font-weight:800;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 span{font-size:14px;color:var(--mut);font-weight:600;white-space:nowrap}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:380px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.rw{position:relative;width:150px;height:150px}
+.rw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rw .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.rw b{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.rw small{font-size:13px;color:var(--mut);font-weight:600}
+.mb{display:grid;gap:12px;width:100%}
+.mb div{font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.mb div span:last-child{color:var(--mut);font-weight:600;white-space:nowrap}
+.mb i{display:block;height:8px;border-radius:8px;background:var(--soft);margin-top:6px;overflow:hidden}
+.mb i em{display:block;height:100%;width:0;border-radius:8px;transition:width .6s}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qa button{display:flex;align-items:center;gap:10px;border:0;border-radius:18px;padding:16px;font:700 16px Manrope,sans-serif;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:var(--sh);text-align:left;min-height:64px}
+.qa button:first-child{background:var(--acc);color:#fff}
+.qa svg{width:24px;height:24px;flex:none}
+.banner{display:flex;gap:12px;align-items:center;background:var(--accs);border-radius:18px;padding:14px 16px;font-size:15px;font-weight:600;border:0;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit;width:100%}
+.banner b{margin-left:auto;color:var(--acc);white-space:nowrap}
+.grp{margin-top:6px}.grp:first-child{margin-top:0}
+.grp h3{font-size:13px;color:var(--mut);font-weight:700;margin:0 0 4px;display:flex;justify-content:space-between}
+.ml{list-style:none;margin:0;padding:0}
+.ml li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ml li:last-child{border-bottom:0}
+.ml .t{flex:1}.ml .t b{display:block;font-weight:700;font-size:15px}.ml .t small{color:var(--mut);font-size:13px}
+.ml .k{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ic{border:0;background:var(--soft);color:var(--mut);width:36px;height:36px;border-radius:12px;cursor:pointer;display:grid;place-items:center;flex:none}
+.ic svg{width:18px;height:18px}
+.empty{color:var(--mut);font-size:15px;margin:4px 0;text-align:center;padding:10px 0}
+.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.hs button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:12px 14px;text-align:left;font:700 15px/1.25 Manrope,sans-serif;cursor:pointer;max-width:200px;min-height:60px}
+.hs button small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:2px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;white-space:nowrap;border:0;background:transparent;color:var(--mut);font:700 15px Manrope,sans-serif;border-radius:11px;min-height:42px;cursor:pointer;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.pv{position:relative;aspect-ratio:4/3;border-radius:18px;border:2px dashed var(--line);background:var(--bg);display:grid;place-items:center;overflow:hidden;cursor:pointer;width:100%;padding:0;font:inherit;color:var(--mut)}
+.pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.pv.has{border:0}.pv.has img{display:block}.pv.has .hi{display:none}
+.hi{text-align:center;display:grid;gap:6px;justify-items:center;padding:20px}
+.hi svg{width:40px;height:40px;color:var(--acc)}.hi b{color:var(--ink);font-size:17px}
+.scan{position:absolute;inset:0;display:none;background:linear-gradient(180deg,transparent 0,rgba(255,77,46,.0) 40%,rgba(255,77,46,.35) 50%,transparent 60%);background-size:100% 220%;animation:sc 1.6s linear infinite}
+.busy .scan{display:block}@keyframes sc{from{background-position:0 120%}to{background-position:0 -120%}}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 140px;min-height:50px;border-radius:16px;border:0;background:var(--soft);color:var(--ink);font:700 16px Manrope,sans-serif;cursor:pointer;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn svg{width:20px;height:20px}
+.btn.pri{background:var(--acc);color:#fff}.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.rec{background:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+textarea,input,select{width:100%;font:16px/1.4 Manrope,sans-serif;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;min-height:84px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:600 14px Manrope,sans-serif;cursor:pointer;min-height:38px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lab{font-size:13px;color:var(--mut);font-weight:600;margin:0}
+.big{display:flex;align-items:baseline;gap:6px}
+.big b{font-size:clamp(44px,12vw,56px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big span{color:var(--mut);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tiles div{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut);font-weight:600}
+.tiles b{display:block;font-size:20px;color:var(--ink);font-weight:800;white-space:nowrap}
+.tiles i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:6px 0;border-bottom:1px solid var(--line)}
+td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td input{width:72px;padding:7px 8px;border-radius:10px;text-align:right}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);margin-top:12px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.bars{display:flex;gap:4px;height:180px;align-items:flex-end;position:relative;margin-top:6px}
+.bars>div:not(.tl){flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:11px;color:var(--mut);font-weight:600}
+.bars i{display:block;width:100%;max-width:34px;border-radius:8px;background:var(--c);height:0;transition:height .5s}
+.bars i.o{background:var(--acc)}.bars i.z{background:var(--soft);height:4px!important}
+.bars span{white-space:nowrap;height:14px}
+.tl{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--mut);opacity:.7;pointer-events:none}
+.tl em{position:absolute;right:0;top:-20px;font-size:11px;font-style:normal;font-weight:700;color:var(--mut);background:var(--card);padding:0 4px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.st div{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--mut);font-weight:600}
+.st b{display:block;font-size:19px;color:var(--ink);font-weight:800;white-space:nowrap}
+.fig{position:relative;height:170px;margin-top:10px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{font-size:13px;font-weight:700;color:var(--mut);display:grid;gap:6px}
+.form .full{grid-column:1/-1}
+.res{margin-top:14px;padding:14px;background:var(--bg);border-radius:14px;font-size:15px}
+.res b{font-size:22px}
+details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);padding:6px 0}
+.txt{font-size:14px;color:var(--mut);margin:0}
+.txt a{color:var(--acc);font-weight:700}
+.tab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));background:light-dark(rgba(255,255,255,.86),rgba(30,30,33,.86));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:24px;box-shadow:0 10px 30px -10px rgba(0,0,0,.3);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;z-index:10;border:1px solid var(--line)}
+.tab button{border:0;background:none;color:var(--mut);font:700 11px Manrope,sans-serif;display:grid;justify-items:center;gap:2px;padding:6px 0;cursor:pointer;min-height:52px;border-radius:16px}
+.tab button svg{width:24px;height:24px}
+.tab button[aria-current=page]{color:var(--acc)}
+.tab .fab{background:var(--acc);color:#fff;width:60px;height:60px;border-radius:20px;justify-self:center;margin-top:-26px;box-shadow:0 10px 24px -8px rgba(255,77,46,.7);place-items:center}
+.tab .fab svg{width:28px;height:28px}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}.toast.err{background:var(--acc);color:#fff}
+.ok{display:none;padding:14px;border-radius:14px;background:var(--accs);margin-top:10px;font-size:14px}
+.ok.on{display:block}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z" fill="currentColor" stroke="none" opacity=".35"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="hd">
+    <div><small id="date"></small><h1 id="ttl">Šiandien</h1></div>
+    <img class="logo" src="icon-192.png" alt="">
+  </header>
+
+  <!-- ===== ŠIANDIEN ===== -->
+  <section class="view on" id="v-home">
+    <div id="banners"></div>
+    <div class="card hero">
+      <div class="rw">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .7s"/></svg>
+        <div class="c"><b id="rB">0</b><small id="rS">kcal suvalgyta</small></div>
+      </div>
+      <div class="mb">
+        <div><span>Baltymai</span><span id="mP">0 g</span></div><i><em id="eP" style="background:var(--p)"></em></i>
+        <div><span>Angliav.</span><span id="mC">0 g</span></div><i><em id="eC" style="background:var(--c)"></em></i>
+        <div><span>Riebalai</span><span id="mF">0 g</span></div><i><em id="eF" style="background:var(--f)"></em></i>
+      </div>
+    </div>
+    <div class="qa">
+      <button type="button" id="qPh"><svg><use href="#i-cam"/></svg>Fotografuoti</button>
+      <button type="button" id="qTx"><svg><use href="#i-pen"/></svg>Aprašyti</button>
+    </div>
+    <div class="card"><h2>Valgiai <span id="dayT">0 kcal</span></h2><div id="meals"></div></div>
+    <div class="card"><h2>Dažni valgiai <span>vienu paspaudimu</span></h2><div class="hs" id="favs"></div></div>
+  </section>
+
+  <!-- ===== PRIDĖTI ===== -->
+  <section class="view" id="v-add">
+    <div class="card" style="display:grid;gap:14px">
+      <div class="seg"><button type="button" id="mPh" aria-pressed="true">Nuotrauka</button><button type="button" id="mTx" aria-pressed="false">Tekstu ar balsu</button></div>
+      <div id="pPh" style="display:grid;gap:12px">
+        <button class="pv" id="pv" type="button" aria-label="Pasirinkti nuotrauką">
+          <img id="photo" alt="Maisto nuotrauka"><span class="hi"><svg><use href="#i-cam"/></svg><b>Nufotografuok lėkštę</b>arba pakuotės maistingumo etiketę</span><span class="scan"></span>
+        </button>
+        <div class="row"><button class="btn" type="button" id="bCam"><svg><use href="#i-cam"/></svg>Fotografuoti</button><button class="btn" type="button" id="bGal"><svg><use href="#i-img"/></svg>Iš galerijos</button></div>
+        <input id="note" placeholder="Pastaba (nebūtina): su grietinės padažu, pusė porcijos…">
+      </div>
+      <div id="pTx" style="display:none;gap:12px">
+        <textarea id="txt" placeholder="Pvz.: 2 cepelinai su spirgučiais, stiklinė kefyro"></textarea>
+        <button class="btn" type="button" id="mic" hidden><svg><use href="#i-mic"/></svg><span>Diktuoti</span></button>
+        <p class="lab">Lietuviška klasika:</p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <p class="lab">Valgymas</p>
+      <div class="chips" id="mtype"></div>
+      <button class="btn pri" type="button" id="go" disabled>Skaičiuoti kalorijas</button>
+      <input type="file" id="file" accept="image/*" capture="environment" hidden>
+      <input type="file" id="gal" accept="image/*" hidden>
+    </div>
+    <div class="card" id="resC" hidden>
+      <p class="lab" id="dish"></p>
+      <div class="big"><b id="kcal">0</b><span>kcal</span></div>
+      <div class="tiles">
+        <div><i style="background:var(--p)"></i>Baltymai<b id="tP">0 g</b></div>
+        <div><i style="background:var(--c)"></i>Angliav.<b id="tC">0 g</b></div>
+        <div><i style="background:var(--f)"></i>Riebalai<b id="tF">0 g</b></div>
+      </div>
+      <div id="items"></div>
+      <div id="extra"></div>
+      <div class="row" style="margin-top:16px"><button class="btn pri" type="button" id="save">Įrašyti į dienos žurnalą</button></div>
+    </div>
+  </section>
+
+  <!-- ===== ISTORIJA ===== -->
+  <section class="view" id="v-hist">
+    <div class="card">
+      <h2>Kalorijos <div class="seg" style="flex:0 0 auto"><button type="button" data-r="7" aria-pressed="true">7 d.</button><button type="button" data-r="30" aria-pressed="false">30 d.</button></div></h2>
+      <div class="bars" id="bars"></div>
+      <div class="st" id="hst"></div>
+    </div>
+    <div class="card">
+      <h2>Svoris <span id="wNow"></span></h2>
+      <div class="row"><input id="wIn" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="Šiandienos svoris, kg" style="flex:1 1 140px"><button class="btn dark" type="button" id="wSave" style="flex:0 0 auto">Įrašyti</button></div>
+      <div class="fig"><svg id="wChart" role="img" aria-label="Svorio kreivė"></svg></div>
+    </div>
+  </section>
+
+  <!-- ===== PROFILIS ===== -->
+  <section class="view" id="v-prof">
+    <div class="card">
+      <h2>Dienos tikslas</h2>
+      <form class="form" id="goalF">
+        <label>Lytis<select id="gSex"><option value="m">Vyras</option><option value="f">Moteris</option></select></label>
+        <label>Amžius<input id="gAge" type="number" inputmode="numeric" min="10" max="100" required></label>
+        <label>Ūgis, cm<input id="gH" type="number" inputmode="numeric" min="120" max="230" required></label>
+        <label>Svoris, kg<input id="gW" type="number" inputmode="decimal" step="0.1" min="30" max="300" required></label>
+        <label class="full">Aktyvumas<select id="gAct"><option value="1.2">Sėdimas darbas, mažai judu</option><option value="1.375">Sportuoju 1–3 k. per savaitę</option><option value="1.55" selected>Sportuoju 3–5 k. per savaitę</option><option value="1.725">Sunkus fizinis darbas ar kasdien sportuoju</option></select></label>
+        <label class="full">Tikslas<select id="gGoal"><option value="lose">Numesti svorio</option><option value="keep">Išlaikyti svorį</option><option value="gain">Priaugti raumenų</option></select></label>
+        <div class="full"><button class="btn pri" type="submit" style="width:100%">Apskaičiuoti ir išsaugoti</button></div>
+      </form>
+      <div class="res" id="gRes" hidden></div>
+    </div>
+    <div class="card" id="aiCard">
+      <h2>Dirbtinis intelektas</h2>
+      <p class="txt" style="margin-bottom:12px">Maistą atpažįsta Claude. Reikia savo Anthropic API rakto – jį gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
+      <div class="form">
+        <label class="full">API raktas<input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+        <label class="full">Modelis<select id="sModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – tiksliausias</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – greičiausias ir pigiausias</option></select></label>
+        <details class="full"><summary>Išplėstiniai</summary><label style="margin-top:8px">API adresas (jei naudoji savo tarpinį serverį)<input id="sEp" placeholder="https://api.anthropic.com/v1/messages"></label></details>
+        <div class="full row"><button class="btn dark" type="button" id="sSave">Išsaugoti</button><button class="btn" type="button" id="sTest">Patikrinti ryšį</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Duomenys</h2>
+      <p class="txt" style="margin-bottom:12px">Visi įrašai saugomi tik šiame telefone. Pasidaryk atsarginę kopiją prieš keisdamas įrenginį.</p>
+      <div class="row"><button class="btn" type="button" id="exp">Eksportuoti</button><button class="btn" type="button" id="imp">Importuoti</button></div>
+      <input type="file" id="impF" accept="application/json,.json" hidden>
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="wipe" style="color:var(--acc)">Ištrinti visus duomenis</button></div>
+      <div class="ok" id="wipeOk">Tikrai ištrinti visus įrašus, tikslą ir svorio istoriją? <div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="wipeY">Taip, ištrinti</button><button class="btn" type="button" id="wipeN">Atšaukti</button></div></div>
+    </div>
+    <p class="txt" style="padding:0 6px 8px">Rezultatai yra įvertinimai: porcijos, aliejus ir padažai gali paklaidą padidinti iki ±20–30 %. Dienos norma skaičiuojama Mifflin–St Jeor formule ir yra orientacinė, ne medicininė rekomendacija.</p>
+  </section>
+</div>
+
+<nav class="tab" aria-label="Meniu">
+  <button type="button" data-v="home" aria-current="page"><svg><use href="#i-home"/></svg>Šiandien</button>
+  <button type="button" data-v="add"><svg><use href="#i-plus"/></svg>Pridėti</button>
+  <button type="button" class="fab" id="fab" aria-label="Fotografuoti maistą"><svg><use href="#i-cam"/></svg></button>
+  <button type="button" data-v="hist"><svg><use href="#i-chart"/></svg>Istorija</button>
+  <button type="button" data-v="prof"><svg><use href="#i-user"/></svg>Profilis</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r0=x=>Math.round(Number(x)||0);
+const fmt=x=>r0(x).toLocaleString('lt-LT');
+const ds=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const today=()=>ds(Date.now());
+const nowT=()=>new Date().toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'});
+
+/* ---------- storage ---------- */
+const P='kal:';
+const get=(k,d=null)=>{try{const v=JSON.parse(localStorage.getItem(P+k));return v==null?d:v}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){toast('Nepavyko išsaugoti – atmintis pilna?',1)}};
+const DEF_EP='https://api.anthropic.com/v1/messages';
+
+let profile=get('profile'),favs=get('favs',[]),weights=get('weights',[]),day=get('day-'+today(),{meals:[]});
+let S=get('settings',{key:'',model:'claude-sonnet-5-5',ep:''});
+let blob64=null,items=[],meta=null,mode='ph',mtype='',range=7;
+
+let tt;function toast(t,err){const e=$('toast');e.textContent=t;e.className='toast on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>e.className='toast',3200)}
+
+/* ---------- navigation ---------- */
+const TT={home:'Šiandien',add:'Pridėti valgį',hist:'Istorija',prof:'Profilis'};
+function go(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.tab [data-v]').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('ttl').textContent=TT[v];window.scrollTo({top:0});
+  if(v==='hist'){renderHist();drawW()}
+}
+document.querySelectorAll('.tab [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('fab').onclick=()=>{go('add');setMode('ph');$('file').click()};
+$('qPh').onclick=()=>{go('add');setMode('ph');$('file').click()};
+$('qTx').onclick=()=>{go('add');setMode('tx');setTimeout(()=>$('txt').focus(),50)};
+$('date').textContent=new Date().toLocaleDateString('lt-LT',{weekday:'long',month:'long',day:'numeric'});
+
+/* ---------- goal ---------- */
+function calc(p){
+  const bmr=10*p.w+6.25*p.h-5*p.age+(p.sex==='m'?5:-161),tdee=bmr*p.act;let t=tdee,warn='';
+  if(p.age<18){warn='Jaunesniems nei 18 metų svorio metimo tikslas neskaičiuojamas – rodoma palaikomoji norma. Mitybos tikslus verta aptarti su gydytoju.'}
+  else if(p.goal==='lose'){t=tdee-Math.min(500,tdee*.2);const fl=p.sex==='m'?1500:1200;if(t<fl){t=fl;warn='Norma nenuleista žemiau saugios ribos ('+fl+' kcal).'}}
+  else if(p.goal==='gain')t=tdee+300;
+  t=Math.round(t/10)*10;const prot=(p.goal==='keep'?1.4:1.8)*p.w,fat=t*.27/9,carb=Math.max(0,(t-prot*4-fat*9)/4);
+  return{bmr,tdee,t,prot,fat,carb,warn};
+}
+function fillGoal(){
+  if(!profile)return;
+  $('gSex').value=profile.sex;$('gAge').value=profile.age;$('gH').value=profile.h;$('gW').value=profile.w;$('gAct').value=String(profile.act);$('gGoal').value=profile.goal;
+  const c=calc(profile);$('gRes').hidden=false;
+  $('gRes').innerHTML=`Dienos norma<br><b>${fmt(c.t)} kcal</b><br>Baltymai ${fmt(c.prot)} g · angliavandeniai ${fmt(c.carb)} g · riebalai ${fmt(c.fat)} g<p class="txt" style="margin-top:6px">Bazinė apykaita ${fmt(c.bmr)} kcal, su aktyvumu ${fmt(c.tdee)} kcal.${c.warn?' '+esc(c.warn):''}</p>`;
+}
+$('goalF').addEventListener('submit',e=>{e.preventDefault();
+  profile={sex:$('gSex').value,age:Number($('gAge').value),h:Number($('gH').value),w:Number($('gW').value),act:Number($('gAct').value),goal:$('gGoal').value};
+  set('profile',profile);fillGoal();renderHome();toast('Tikslas išsaugotas')});
+
+/* ---------- home ---------- */
+const sum=ms=>ms.reduce((s,m)=>({k:s.k+m.k,p:s.p+m.p,c:s.c+m.c,f:s.f+m.f}),{k:0,p:0,c:0,f:0});
+const TYPES=['Pusryčiai','Pietūs','Vakarienė','Užkandis'];
+function renderHome(){
+  const s=sum(day.meals),c=profile?calc(profile):null;
+  if(c){const left=c.t-s.k;$('rB').textContent=fmt(Math.abs(left));$('rS').textContent=left>=0?'kcal liko':'kcal viršyta';
+    $('ring').style.strokeDashoffset=326.7*(1-Math.min(1,s.k/c.t));$('ring').setAttribute('stroke',left<0?'#d92b10':'var(--acc)');
+    [['P',s.p,c.prot],['C',s.c,c.carb],['F',s.f,c.fat]].forEach(([k,v,t])=>{$('m'+k).textContent=fmt(v)+' / '+fmt(t)+' g';$('e'+k).style.width=Math.min(100,v/t*100)+'%'});
+  }else{$('rB').textContent=fmt(s.k);$('rS').textContent='kcal suvalgyta';$('ring').style.strokeDashoffset=326.7;
+    const e=s.p*4+s.c*4+s.f*9||1;[['P',s.p,4],['C',s.c,4],['F',s.f,9]].forEach(([k,v,m])=>{$('m'+k).textContent=fmt(v)+' g';$('e'+k).style.width=(v*m/e*100)+'%'})}
+  let b='';
+  if(!S.key&&!S.ep)b+=`<button class="banner" type="button" data-go="prof">Įvesk AI raktą, kad galėtum skaičiuoti iš nuotraukų<b>Nustatyti</b></button>`;
+  if(!profile)b+=`<button class="banner" type="button" data-go="prof" style="margin-top:${b?10:0}px">Nustatyk dienos kalorijų tikslą<b>Nustatyti</b></button>`;
+  $('banners').innerHTML=b;$('banners').style.display=b?'block':'none';
+  $('dayT').textContent=fmt(s.k)+' kcal';
+  if(!day.meals.length)$('meals').innerHTML='<p class="empty">Šiandien dar nieko neįrašyta.<br>Spausk kamerą apačioje.</p>';
+  else $('meals').innerHTML=TYPES.map(t=>{const ms=day.meals.map((m,i)=>({m,i})).filter(x=>(x.m.type||'Užkandis')===t);if(!ms.length)return'';
+    return`<div class="grp"><h3><span>${t}</span><span>${fmt(sum(ms.map(x=>x.m)).k)} kcal</span></h3><ul class="ml">${ms.map(({m,i})=>`<li><div class="t"><b>${esc(m.n)}</b><small>${esc(m.t||'')} · B ${fmt(m.p)} · A ${fmt(m.c)} · R ${fmt(m.f)} g</small></div><span class="k">${fmt(m.k)}</span><button class="ic" type="button" data-d="${i}" aria-label="Pašalinti ${esc(m.n)}"><svg><use href="#i-x"/></svg></button></li>`).join('')}</ul></div>`}).join('');
+  const l=favs.slice(0,10);
+  $('favs').innerHTML=l.length?l.map((f,i)=>`<button type="button" data-f="${i}">${esc(f.n)}<small>${fmt(f.k)} kcal · ${f.cnt}×</small></button>`).join(''):'<p class="empty" style="width:100%">Čia atsiras dažniausiai įrašomi valgiai.</p>';
+}
+$('banners').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const m=day.meals.splice(Number(b.dataset.d),1)[0];saveDay();renderHome();toast('Pašalinta: '+m.n)});
+$('favs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=favs[Number(b.dataset.f)];if(!f)return;
+  addMeal({id:Date.now(),t:nowT(),type:mtype||autoType(),n:f.n,k:f.k,p:f.p,c:f.c,f:f.f});toast('Įrašyta: '+f.n)});
+function saveDay(){set('day-'+today(),day)}
+function addMeal(m){
+  if(get('dayKey')!==today()){day=get('day-'+today(),{meals:[]});set('dayKey',today())}
+  day.meals.push(m);saveDay();
+  const key=m.n.toLowerCase(),f=favs.find(x=>x.key===key);
+  if(f){f.cnt++;Object.assign(f,{k:m.k,p:m.p,c:m.c,f:m.f})}else favs.push({key,n:m.n,k:m.k,p:m.p,c:m.c,f:m.f,cnt:1});
+  favs.sort((a,b)=>b.cnt-a.cnt);favs=favs.slice(0,40);set('favs',favs);renderHome();
+}
+
+/* ---------- add ---------- */
+function setMode(m){mode=m;$('mPh').setAttribute('aria-pressed',m==='ph');$('mTx').setAttribute('aria-pressed',m==='tx');$('pPh').style.display=m==='ph'?'grid':'none';$('pTx').style.display=m==='tx'?'grid':'none';canGo()}
+$('mPh').onclick=()=>setMode('ph');$('mTx').onclick=()=>setMode('tx');
+function canGo(){$('go').disabled=mode==='ph'?!blob64:!$('txt').value.trim()}
+$('txt').addEventListener('input',canGo);
+const autoType=()=>{const h=new Date().getHours();return h<11?'Pusryčiai':h<16?'Pietūs':h<21?'Vakarienė':'Užkandis'};
+mtype=autoType();
+function renderTypes(){$('mtype').innerHTML=TYPES.map(t=>`<button type="button" aria-pressed="${t===mtype}">${t}</button>`).join('')}
+$('mtype').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mtype=b.textContent;renderTypes()});
+renderTypes();
+const LT=['2 cepelinai su spirgučiais','Šaltibarščiai su bulvėmis','Kibinas su mėsa','3 varškėtukai su grietine','2 riekės juodos duonos su sviestu','Kepta duona su česnaku','Balandėliai','Kugelis su grietine','Vėdarai','Kefyras 0,5 l','Varškės sūrelis','Bulviniai blynai'];
+$('chips').innerHTML=LT.map((t,i)=>`<button type="button" data-c="${i}">${esc(t)}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const v=$('txt').value.trim();$('txt').value=(v?v+', ':'')+LT[b.dataset.c];canGo()});
+
+$('pv').onclick=()=>$('file').click();$('bCam').onclick=()=>$('file').click();$('bGal').onclick=()=>$('gal').click();
+for(const id of ['file','gal'])$(id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)load(f);e.target.value=''});
+async function load(f){
+  try{const url=URL.createObjectURL(f);const img=new Image();img.src=url;await img.decode();
+    const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const d=c.toDataURL('image/jpeg',.85);blob64=d.split(',')[1];$('photo').src=d;$('pv').classList.add('has');canGo();
+  }catch(e){toast('Nepavyko atidaryti nuotraukos. Pabandyk JPG ar PNG.',1)}
+}
+
+/* dictation (Chrome, Edge, Android) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,base='';
+if(SR){$('mic').hidden=false;
+  $('mic').onclick=()=>{
+    if(rec){rec.stop();return}
+    rec=new SR();rec.lang='lt-LT';rec.interimResults=true;rec.continuous=true;base=$('txt').value.trim();
+    rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}
+      if(fin)base=(base?base+' ':'')+fin.trim();$('txt').value=base+(part?' '+part:'');canGo()};
+    rec.onerror=e=>{if(e.error==='not-allowed')toast('Mikrofonas neleistas',1)};
+    rec.onend=()=>{rec=null;$('mic').classList.remove('rec');$('mic').querySelector('span').textContent='Diktuoti';$('txt').value=base;canGo()};
+    try{rec.start();$('mic').classList.add('rec');$('mic').querySelector('span').textContent='Klausausi… spausk sustabdyti'}catch(e){rec=null}
+  };
+}
+
+/* ---------- AI ---------- */
+const RULES=`Gerai pažįsti lietuvišką virtuvę, jos įprastus receptus ir porcijas: cepelinai (su mėsa ar varške, spirgučių ar grietinės padažas), šaltibarščiai, kibinai, varškėtukai, kugelis, vėdarai, balandėliai, bulviniai blynai, kepta duona, šakotis, tinginys, skilandis, juoda ruginė duona, kefyras, varškės sūreliai. Atpažink ir Lietuvos parduotuvėse (Maxima, Iki, Rimi, Lidl, Norfa) parduodamus produktus bei prekių ženklus (pvz. Rokiškio, Dvaro, Žemaitijos, Magija, Rūta). Jei matai pakuotę ar maistingumo etiketę, naudok jos duomenis. Įskaityk matomą ar paminėtą aliejų, sviestą, padažus ir gėrimus.`;
+const FORMAT=`Atsakyk TIK galiojančiu JSON, be jokio kito teksto:
+{"dish":"trumpas viso valgio pavadinimas lietuviškai","items":[{"name":"produktas lietuviškai","grams":skaičius,"kcal":skaičius,"protein":gramai,"carbs":gramai,"fat":gramai}],"confidence":"aukštas|vidutinis|žemas","comment":"vienas trumpas sakinys lietuviškai: kas labiausiai lemia paklaidą"}
+Jei maisto nėra, grąžink "items":[] ir paaiškinimą "comment".`;
+async function ask(prompt,img){
+  const ep=S.ep||DEF_EP;if(!S.key&&ep===DEF_EP)throw{code:'nokey'};
+  const content=[];if(img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}});content.push({type:'text',text:prompt});
+  const h={'content-type':'application/json','anthropic-version':'2023-06-01'};
+  if(S.key){h['x-api-key']=S.key;h['anthropic-dangerous-direct-browser-access']='true'}
+  let r;try{r=await fetch(ep,{method:'POST',headers:h,body:JSON.stringify({model:S.model,max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:'net'}}
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:r.status,message:m}}
+  const j=await r.json();return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+function errText(e){
+  if(e.code==='nokey')return'Įvesk API raktą skiltyje „Profilis“.';
+  if(e.code==='net')return'Nėra ryšio su internetu.';
+  if(e.code===401)return'Neteisingas API raktas.';
+  if(e.code===403)return'Raktas neturi teisės naudoti šio modelio.';
+  if(e.code===404)return'Modelis nerastas – pasirink kitą profilyje.';
+  if(e.code===429)return'Per daug užklausų arba baigėsi kreditas. Pabandyk vėliau.';
+  if(e.code===529||e.code===503)return'Serveris perkrautas, pabandyk po minutės.';
+  return'Nepavyko apskaičiuoti'+(e.message?': '+e.message:'.');
+}
+$('go').onclick=async()=>{
+  let prompt,img=null;
+  if(mode==='ph'){if(!blob64)return;const n=$('note').value.trim();img=blob64;
+    prompt=`Tu esi patyręs mitybos specialistas. Nuotraukoje yra maistas. Atpažink kiekvieną matomą patiekalą, garnyrą, padažą ar gėrimą atskirai ir įvertink porcijos svorį gramais pagal lėkštės, įrankių, rankų ir pakuočių dydį. ${RULES}${n?`\nVartotojo pastaba: "${n}"`:''}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.\n${FORMAT}`}
+  else{const t=$('txt').value.trim();if(!t)return;
+    prompt=`Tu esi patyręs mitybos specialistas. Vartotojas aprašė, ką suvalgė: "${t}". Išskaidyk į atskirus produktus. Jei kiekis nenurodytas, imk įprastą vieno žmogaus porciją Lietuvoje. ${RULES}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.\n${FORMAT}`}
+  $('pv').classList.add('busy');$('go').disabled=true;$('go').textContent='Skaičiuojama…';
+  try{
+    const t=await ask(prompt,img);const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+    meta={dish:String(j.dish||''),confidence:String(j.confidence||''),comment:String(j.comment||'')};
+    items=(Array.isArray(j.items)?j.items:[]).map(it=>{const g=Math.max(1,Number(it.grams)||100);return{name:String(it.name||'Produktas'),g,k:(Number(it.kcal)||0)/g,p:(Number(it.protein)||0)/g,c:(Number(it.carbs)||0)/g,f:(Number(it.fat)||0)/g}});
+    renderRes();if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);
+    $('resC').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){toast(e&&e.code!==undefined?errText(e):'Nepavyko perskaityti atsakymo. Pabandyk dar kartą.',1);if(e&&e.code==='nokey')go('prof')}
+  finally{$('pv').classList.remove('busy');$('go').textContent='Skaičiuoti kalorijas';canGo()}
+};
+const tot=()=>items.reduce((s,i)=>({k:s.k+i.k*i.g,p:s.p+i.p*i.g,c:s.c+i.c*i.g,f:s.f+i.f*i.g}),{k:0,p:0,c:0,f:0});
+function nums(){const t=tot();$('kcal').textContent=fmt(t.k);$('tP').textContent=fmt(t.p)+' g';$('tC').textContent=fmt(t.c)+' g';$('tF').textContent=fmt(t.f)+' g'}
+function renderRes(){
+  $('resC').hidden=false;$('dish').textContent=meta.dish||'Rezultatas';nums();
+  $('items').innerHTML=items.length?'<table><thead><tr><th>Produktas</th><th class="n">Gramai</th><th class="n">kcal</th><th></th></tr></thead><tbody>'+
+    items.map((i,n)=>`<tr><td>${esc(i.name)}</td><td class="n"><input type="number" inputmode="numeric" min="0" step="5" value="${r0(i.g)}" data-i="${n}" aria-label="Gramai: ${esc(i.name)}"></td><td class="n" id="k${n}">${fmt(i.k*i.g)}</td><td class="n"><button class="ic" type="button" data-x="${n}" aria-label="Pašalinti ${esc(i.name)}" style="margin-left:8px"><svg><use href="#i-x"/></svg></button></td></tr>`).join('')+'</tbody></table>':'<p class="empty">Produktų neatpažinta.</p>';
+  $('extra').innerHTML=(meta.confidence?`<span class="pill">Tikslumas: ${esc(meta.confidence)}</span>`:'')+(meta.comment?`<p class="note">${esc(meta.comment)}</p>`:'');
+  $('save').disabled=!items.length;
+}
+$('items').addEventListener('input',e=>{const n=e.target.dataset.i;if(n==null)return;items[n].g=Math.max(0,Number(e.target.value)||0);$('k'+n).textContent=fmt(items[n].k*items[n].g);nums()});
+$('items').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;items.splice(Number(b.dataset.x),1);renderRes()});
+$('save').onclick=()=>{const t=tot();addMeal({id:Date.now(),t:nowT(),type:mtype,n:meta.dish||'Valgis',k:r0(t.k),p:r0(t.p),c:r0(t.c),f:r0(t.f)});
+  toast('Įrašyta į dienos žurnalą');items=[];$('resC').hidden=true;blob64=null;$('pv').classList.remove('has');$('txt').value='';$('note').value='';canGo();go('home')};
+
+/* ---------- history ---------- */
+const WD=['Sk','Pr','An','Tr','Kt','Pn','Št'];
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=Number(b.dataset.r);document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHist()});
+function renderHist(){
+  const c=profile?calc(profile).t:0,days=[];
+  for(let i=range-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const v=get('day-'+ds(d));days.push({d,k:v&&v.meals?sum(v.meals).k:0})}
+  const mx=Math.max(c*1.15,...days.map(x=>x.k),500);
+  $('bars').innerHTML=days.map((x,i)=>`<div><span>${range===7&&x.k?fmt(x.k):''}</span><i class="${!x.k?'z':c&&x.k>c?'o':''}" style="height:${x.k/mx*78}%"></i><span>${range===7?WD[x.d.getDay()]:(i%5===4||i===range-1?x.d.getDate():'')}</span></div>`).join('')+(c?`<div class="tl" style="bottom:calc(${c/mx*78}% + 20px)"><em>tikslas ${fmt(c)}</em></div>`:'');
+  const used=days.filter(x=>x.k>0),avg=used.length?used.reduce((a,b)=>a+b.k,0)/used.length:0;
+  $('hst').innerHTML=`<div>Vidurkis<b>${fmt(avg)}</b></div><div>Dienų su įrašais<b>${used.length}/${range}</b></div><div>Tikslo ribose<b>${c?used.filter(x=>x.k<=c).length:'–'}</b></div>`;
+}
+$('wSave').onclick=()=>{
+  const v=Number($('wIn').value);if(!(v>=30&&v<=300)){$('wIn').focus();return}
+  const d=today();weights=weights.filter(x=>x.d!==d);weights.push({d,kg:v});weights.sort((a,b)=>a.d<b.d?-1:1);weights=weights.slice(-365);set('weights',weights);
+  $('wIn').value='';if(profile){profile.w=v;set('profile',profile);fillGoal();renderHome()}drawW();toast('Svoris įrašytas')};
+const ws=$('wChart');
+function drawW(){
+  const W=ws.clientWidth,H=ws.clientHeight;if(!W)return;
+  if(!weights.length){ws.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">Įrašyk svorį – čia matysi kreivę</text>`;$('wNow').textContent='';return}
+  const l=weights.slice(-60),mn=Math.min(...l.map(x=>x.kg))-1,mx=Math.max(...l.map(x=>x.kg))+1,pl=38,pr=10,pt=12,pb=22;
+  const X=i=>pl+(l.length<2?(W-pl-pr)/2:i*(W-pl-pr)/(l.length-1)),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const pts=l.map((x,i)=>X(i).toFixed(1)+','+Y(x.kg).toFixed(1));
+  ws.innerHTML=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff4d2e" stop-opacity=".25"/><stop offset="1" stop-color="#ff4d2e" stop-opacity="0"/></linearGradient></defs>
+  <g fill="currentColor" opacity=".55" font-size="11" font-weight="600"><text x="0" y="${Y(mx-1)+4}">${(mx-1).toFixed(1)}</text><text x="0" y="${Y(mn+1)+4}">${(mn+1).toFixed(1)}</text>${W>340?`<text x="${pl}" y="${H-4}">${esc(l[0].d.slice(5))}</text><text x="${W-pr}" y="${H-4}" text-anchor="end">${esc(l[l.length-1].d.slice(5))}</text>`:''}</g>
+  ${l.length>1?`<polygon points="${pl},${H-pb} ${pts.join(' ')} ${X(l.length-1)},${H-pb}" fill="url(#wg)"/>`:''}
+  <polyline points="${pts.join(' ')}" fill="none" stroke="#ff4d2e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${X(l.length-1)}" cy="${Y(l[l.length-1].kg)}" r="5" fill="#ff4d2e" stroke="var(--card)" stroke-width="2"/>`;
+  const ch=l.length>1?l[l.length-1].kg-l[0].kg:0;
+  $('wNow').textContent=l[l.length-1].kg.toFixed(1)+' kg'+(l.length>1?' ('+(ch>0?'+':'')+ch.toFixed(1)+')':'');
+}
+const wro=new ResizeObserver(drawW);wro.observe(ws);
+
+/* ---------- settings & data ---------- */
+$('sKey').value=S.key;$('sModel').value=S.model;$('sEp').value=S.ep;
+$('sSave').onclick=()=>{S={key:$('sKey').value.trim(),model:$('sModel').value,ep:$('sEp').value.trim()};set('settings',S);renderHome();toast('Nustatymai išsaugoti')};
+$('sTest').onclick=async()=>{$('sSave').click();$('sTest').disabled=true;$('sTest').textContent='Tikrinama…';
+  try{await ask('Atsakyk vienu žodžiu: veikia');toast('Ryšys veikia')}catch(e){toast(errText(e),1)}
+  finally{$('sTest').disabled=false;$('sTest').textContent='Patikrinti ryšį'}};
+$('exp').onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P)&&k!==P+'settings')o[k]=localStorage.getItem(k)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='kalorijos-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('imp').onclick=()=>$('impF').click();
+$('impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());let n=0;for(const k in o)if(k.startsWith(P)&&typeof o[k]==='string'){localStorage.setItem(k,o[k]);n++}toast('Importuota įrašų: '+n);setTimeout(()=>location.reload(),900)}catch(err){toast('Netinkamas failas',1)}e.target.value=''};
+$('wipe').onclick=()=>$('wipeOk').classList.add('on');$('wipeN').onclick=()=>$('wipeOk').classList.remove('on');
+$('wipeY').onclick=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P)&&k!==P+'settings')ks.push(k)}ks.forEach(k=>localStorage.removeItem(k));location.reload()};
+
+set('dayKey',today());
+fillGoal();renderHome();setMode('ph');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&get('dayKey')!==today()){set('dayKey',today());day=get('day-'+today(),{meals:[]});renderHome()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
