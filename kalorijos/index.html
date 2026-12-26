@@ -418,6 +418,7 @@ function errText(e){
   if(e.code==='nokey')return'Įvesk API raktą skiltyje „Profilis“.';
   if(e.code==='limit')return'Šiandienos nemokami skaičiavimai baigėsi. Grįžk rytoj arba įvesk savo API raktą profilyje.';
   if(e.code==='net')return'Nėra ryšio su internetu.';
+  if(e.message&&/credit balance/i.test(e.message))return S.key?'Tavo API sąskaitoje baigėsi kreditas.':'Paslauga laikinai nepasiekiama. Pabandyk vėliau.';
   if(e.code===401)return'Neteisingas API raktas.';
   if(e.code===403)return'Raktas neturi teisės naudoti šio modelio.';
   if(e.code===404)return'Modelis nerastas – pasirink kitą profilyje.';
