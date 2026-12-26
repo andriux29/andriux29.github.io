@@ -148,6 +148,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
 .ok{display:none;padding:14px;border-radius:14px;background:var(--accs);margin-top:10px;font-size:14px}
 .ok.on{display:block}
 </style>
+<script data-goatcounter="https://kalorijos.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -346,6 +347,7 @@ let profile=get('profile'),favs=get('favs',[]),weights=get('weights',[]),day=get
 let S=get('settings',{key:'',model:'claude-sonnet-5-5',ep:''});
 let lastRem=null,blob64=null,items=[],meta=null,mode='ph',mtype='',range=7;
 
+const gc=ev=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'ivykis/'+ev,title:ev,event:true})}catch(e){}};
 let tt;function toast(t,err){const e=$('toast');e.textContent=t;e.className='toast on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>e.className='toast',3200)}
 
 /* ---------- navigation ---------- */
@@ -407,7 +409,7 @@ $('meals').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(
 $('favs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=favs[Number(b.dataset.f)];if(!f)return;
   addMeal({id:Date.now(),t:nowT(),type:mtype||autoType(),n:f.n,k:f.k,p:f.p,c:f.c,f:f.f});toast('Įrašyta: '+f.n)});
 function saveDay(){set('day-'+today(),day);renderStreak()}
-function addMeal(m){
+function addMeal(m){gc('valgis-irasytas');
   if(get('dayKey')!==today()){day=get('day-'+today(),{meals:[]});set('dayKey',today())}
   day.meals.push(m);saveDay();
   const key=m.n.toLowerCase(),f=favs.find(x=>x.key===key);
@@ -504,7 +506,7 @@ $('go').onclick=async()=>{
     const t=await ask(prompt,img);const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     meta={dish:String(j.dish||''),confidence:String(j.confidence||''),comment:String(j.comment||'')};
     items=(Array.isArray(j.items)?j.items:[]).map(it=>{const d=findDb(it);if(d){const g=Number(it.grams)>0?Number(it.grams):d.port;return{name:String(it.name||d.n),g,k:d.k/100,p:d.p/100,c:d.c/100,f:d.f/100,db:d.n}}const g=Math.max(1,Number(it.grams)||100);return{name:String(it.name||'Produktas'),g,k:(Number(it.kcal)||0)/g,p:(Number(it.protein)||0)/g,c:(Number(it.carbs)||0)/g,f:(Number(it.fat)||0)/g}});
-    renderRes();if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);else if(lastRem!==null)toast('Šiandien liko nemokamų skaičiavimų: '+lastRem);
+    renderRes();gc(mode==='ph'?'ai-nuotrauka':'ai-tekstas');if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);else if(lastRem!==null)toast('Šiandien liko nemokamų skaičiavimų: '+lastRem);
     $('resC').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){toast(e&&e.code!==undefined?errText(e):'Nepavyko perskaityti atsakymo. Pabandyk dar kartą.',1);if(e&&e.code==='nokey')go('prof')}
   finally{$('pv').classList.remove('busy');$('go').textContent='Skaičiuoti kalorijas';canGo()}
@@ -559,7 +561,7 @@ const wro=new ResizeObserver(drawW);wro.observe(ws);
 /* ---------- manual add: search, quick kcal, barcode ---------- */
 function addItem(it){
   if(!items.length||!meta||meta.auto)meta={dish:'',confidence:'',comment:'',auto:true};
-  items.push(it);if(meta.auto)meta.dish=items.map(i=>i.name).join(', ');
+  items.push(it);gc(it.db==='Open Food Facts'?'bruksninis-kodas':it.quick?'greitas-irasas':'paieska');if(meta.auto)meta.dish=items.map(i=>i.name).join(', ');
   renderRes();toast('Pridėta: '+it.name);
 }
 const dbItem=d=>({name:d.n,g:d.port,k:d.k/100,p:d.p/100,c:d.c/100,f:d.f/100,db:d.n});
@@ -620,9 +622,10 @@ function renderFb(){
 }
 $('fbType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fbType=b.textContent;renderFb()});
 $('fbTxt').addEventListener('input',renderFb);
-$('fbSend').addEventListener('click',e=>{if(!$('fbTxt').value.trim()){e.preventDefault();$('fbTxt').focus();toast('Pirma parašyk žinutę',1)}});
+$('fbSend').addEventListener('click',e=>{if(!$('fbTxt').value.trim()){e.preventDefault();$('fbTxt').focus();toast('Pirma parašyk žinutę',1)}else gc('laiskas-kurejui')});
+document.querySelectorAll('a.cof').forEach(a=>a.addEventListener('click',()=>gc('parama-kava')));
 $('supMini').onclick=()=>{go('prof');setTimeout(()=>$('supCard').scrollIntoView({behavior:'smooth',block:'start'}),60)};
-$('share').onclick=async()=>{const url='https://andriux29.github.io/kalorijos/',data={title:'Kalorijos iš nuotraukos',text:'Nufotografuok maistą – programėlė suskaičiuos kalorijas. Nemokama, lietuviškai:',url};
+$('share').onclick=async()=>{gc('dalinimasis');const url='https://andriux29.github.io/kalorijos/',data={title:'Kalorijos iš nuotraukos',text:'Nufotografuok maistą – programėlė suskaičiuos kalorijas. Nemokama, lietuviškai:',url};
   try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(url);toast('Nuoroda nukopijuota')}catch(e){if(e&&e.name!=='AbortError')toast(url)}};
 
 /* ---------- settings & data ---------- */
