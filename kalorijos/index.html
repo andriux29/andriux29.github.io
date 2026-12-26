@@ -116,6 +116,11 @@ a.btn{text-decoration:none}
 .mini{display:flex;align-items:center;gap:12px;border:0;width:100%;text-align:left;font:600 15px Manrope,sans-serif;color:var(--ink);cursor:pointer}
 .mini b{margin-left:auto;color:var(--acc);white-space:nowrap}
 .mini svg{width:26px;height:26px;flex:none;color:#c8a400}
+.inst{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--ink);color:var(--bg);font:800 13px Manrope,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
+.inst svg{width:16px;height:16px}
+.instc{display:flex;align-items:center;gap:14px}
+.instc img{border-radius:12px;flex:none}
+.instc div{flex:1}.instc b{display:block;font-size:16px}.instc small{color:var(--mut);font-size:13px}
 .dbt{display:block;font-size:12px;color:var(--p);font-weight:700;margin-top:2px}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}
 .bars{display:flex;gap:4px;height:180px;align-items:flex-end;position:relative;margin-top:6px}
@@ -164,13 +169,14 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
   <symbol id="i-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12 3v2.5"/></symbol>
   <symbol id="i-bc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M16.5 6v12M20 6v12"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10.5l5 5 5-5"/><path d="M5 20h14"/></symbol>
   <symbol id="i-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></symbol>
 </svg>
 
 <div class="app">
   <header class="hd">
     <div><small id="date"></small><h1 id="ttl">Šiandien</h1></div>
-    <div class="hdr"><span class="streak" id="streak" hidden></span><img class="logo" src="icon-192.png" alt=""></div>
+    <div class="hdr"><button class="inst" type="button" id="instTop" hidden><svg><use href="#i-dl"/></svg>Įdiegti</button><span class="streak" id="streak" hidden></span><img class="logo" src="icon-192.png" alt=""></div>
   </header>
 
   <!-- ===== ŠIANDIEN ===== -->
@@ -191,6 +197,8 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
       <button type="button" id="qPh"><svg><use href="#i-cam"/></svg>Fotografuoti</button>
       <button type="button" id="qTx"><svg><use href="#i-pen"/></svg>Aprašyti</button>
     </div>
+    <div class="card instc" id="instCard" hidden><img src="icon-192.png" alt="" width="48" height="48"><div><b>Įdiek programėlę į telefoną</b><small>Atsidarys vienu paspaudimu, kaip įprasta programėlė</small></div><button class="btn pri" type="button" id="instBtn" style="flex:0 0 auto">Įdiegti</button></div>
+    <div class="ok" id="iosHow"><b>Kaip įdiegti iPhone:</b> apačioje paspausk <b>Bendrinti</b> (kvadratas su rodykle į viršų), tada <b>„Pridėti prie pradžios ekrano“</b> ir <b>„Pridėti“</b>.</div>
     <div class="card"><h2>Valgiai <span id="dayT">0 kcal</span></h2><div id="meals"></div></div>
     <div class="card"><h2>Dažni valgiai <span>vienu paspaudimu</span></h2><div class="hs" id="favs"></div></div>
     <div class="card"><h2>Vanduo <span id="wTxt">0 / 2 l</span></h2><div class="water" id="water"></div></div>
@@ -645,6 +653,20 @@ $('wipeY').onclick=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const
 set('dayKey',today());
 fillGoal();renderHome();setMode('ph');renderWater();renderFb();renderStreak();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&get('dayKey')!==today()){set('dayKey',today());day=get('day-'+today(),{meals:[]});renderHome();renderWater();renderStreak()}});
+/* ---------- install ---------- */
+let deferredInstall=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function showInstall(on){$('instTop').hidden=!on;$('instCard').hidden=!on||get('instHide')===1}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;showInstall(true)});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;showInstall(false);toast('Programėlė įdiegta!');gc('idiegta')});
+async function doInstall(){
+  if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>({}));if(r.outcome==='accepted')gc('idiegta');deferredInstall=null;showInstall(false);return}
+  if(isIOS){$('iosHow').classList.add('on');$('iosHow').scrollIntoView({behavior:'smooth',block:'center'});return}
+  toast('Naršyklės meniu (⋮) pasirink „Įdiegti programą“ arba „Pridėti prie pradžios ekrano“.');
+}
+$('instTop').onclick=doInstall;$('instBtn').onclick=doInstall;
+if(!standalone()&&isIOS)showInstall(true);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
