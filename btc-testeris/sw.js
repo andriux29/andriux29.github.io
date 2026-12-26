@@ -1,0 +1,5 @@
+// Darbas be interneto (liečia tik savo „btc-tester-“ talpyklas – kitos to paties domeno programėlės lieka nepaliestos): pirmą kartą viskas išsaugoma, vėliau kraunama iš atminties ir atnaujinama fone.
+const C='btc-tester-v3',FILES=['./','index.html','engine.js','manifest.webmanifest','icon-192.png','icon-512.png','btc_1h.json','btc_15m.json','btc_5m.json'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('btc-tester-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(e.request,{ignoreSearch:true});const net=fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net}))});

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="lt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC strategijų testeris</title>
+<meta name="claude:search" content="Bitkoino trumpalaikės prekybos strategijų testeris su istoriniais BTC kainų duomenimis, lietuvių ir anglų kalbomis. Pasirenkama strategija, laiko rėmas, take profit, stop loss, svertas ir mokesčiai, o programėlė parodo pirkimo ir pardavimo signalus žvakių grafike, kapitalo kreivę, mėnesių rezultatus ir sandorių sąrašą. Galima įdiegti telefone ir paremti kūrėją. Bitcoin day trading backtester, crypto strategy simulator.">
+<meta name="theme-color" content="#f7931a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BTC testeris">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131211);--ink:light-dark(#1b1916,#f3f0eb);--mute:light-dark(#68635c,#a9a39a);--line:light-dark(#e4e1dc,#34312d);--panel:light-dark(#f4f2ee,#1d1b19);--btc:#f7931a;--on:#1b1209;--up:light-dark(#0b8f5f,#2fc58b);--dn:light-dark(#d43a33,#f2645c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.1}h2{font-size:21px}h3{font-size:16px}p{margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button,.btn{cursor:pointer;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--btc);outline-offset:1px}
+.up{color:var(--up)}.dn{color:var(--dn)}.small{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--btc);color:var(--on);padding:16px max(16px,3vw) 16px;display:grid;gap:12px}
+.top .row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(28px,4.5vw,44px);font-weight:700;letter-spacing:-.01em}
+.top .small{color:#4a3212}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts .btn,.acts button{background:#fff3;border-color:#1b120933;color:var(--on)}
+.acts .solid{background:var(--on);color:#fff;border-color:var(--on)}
+.lang{display:inline-flex;border:1px solid #1b120933;border-radius:8px;overflow:hidden}
+.lang button{border:0;border-radius:0;background:transparent;color:var(--on);min-width:46px}
+.lang button[aria-pressed=true]{background:var(--on);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chips button{flex:none;background:#fff3;border-color:#1b120933;color:var(--on)}
+.chips button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
+</style>
+<header class="top">
+ <div class="row"><div><h1 data-i="title">BTC strategijų testeris</h1><p class="small" id="dataNote"></p></div>
+  <div class="acts"><div class="lang" role="group" aria-label="Kalba / Language"><button data-lang="lt">LT</button><button data-lang="en">EN</button></div>
+   <button id="installBtn" data-i="install">Įdiegti telefone</button><a class="btn solid" href="#support" data-i="support">Paremti kūrėją</a></div></div>
+ <p class="small" data-i="disclaimer"></p>
+ <div class="chips" id="presets"></div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start}
+.wrap>aside{grid-column:1;grid-row:1}.wrap>main{grid-column:2;grid-row:1}
+@media(max-width:920px){.wrap{grid-template-columns:minmax(0,1fr)}.wrap>aside,.wrap>main{grid-column:1;grid-row:auto}}
+main{padding:18px max(16px,2vw) 40px;display:grid;gap:22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats div{background:var(--bg);padding:10px 12px}.stats b{display:block;font-size:24px;font-weight:700;line-height:1.15}.stats span{font-size:13px;color:var(--mute)}
+.verdict{border-left:6px solid var(--btc);background:var(--panel);padding:14px 16px;border-radius:0 10px 10px 0;display:grid;gap:8px}
+.verdict ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.split div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.split b{font-size:20px}
+</style>
+<div class="wrap">
+<main>
+ <section><div class="stats" id="stats"></div></section>
+
+<style>
+.card{display:grid;gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;padding:6px 12px;background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cw{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+#cv{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-y;cursor:grab}
+#info{position:absolute;left:10px;top:8px;font-size:13px;color:var(--mute);pointer-events:none;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:2px 6px;border-radius:6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.now{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px}
+.tag{font-weight:700;padding:2px 10px;border-radius:999px;color:#fff}
+</style>
+ <section class="card">
+  <div class="bar"><div class="seg" id="tfs"></div>
+   <div style="display:flex;gap:6px"><button id="zo" data-ia="zoomOut">−</button><button id="zi" data-ia="zoomIn">+</button><button id="zend" data-i="toEnd">Į pabaigą</button></div></div>
+  <div class="cw"><canvas id="cv"></canvas><div id="info"></div><div id="load"></div></div>
+  <div class="legend"><span><b class="up">▲</b> <span data-i="lgLong"></span></span><span><b class="dn">▼</b> <span data-i="lgShort"></span></span><span data-i="lgExit"></span><span data-i="lgHelp"></span></div>
+  <div class="now" id="now"></div>
+ </section>
+
+ <section class="verdict" id="verdict" aria-live="polite"></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+#eq{display:block;width:100%;height:230px;border:1px solid var(--line);border-radius:10px}
+.months{display:flex;align-items:center;gap:3px;height:180px;border:1px solid var(--line);border-radius:10px;padding:8px;position:relative}
+.months div{flex:1;display:flex;flex-direction:column;height:100%}
+.months s{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none}.months s+s{justify-content:flex-start}
+.months i{display:block;width:100%;border-radius:2px;min-height:1px}
+.months::after{content:"";position:absolute;left:8px;right:8px;top:50%;border-top:1px solid var(--line)}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+</style>
+ <section class="two">
+  <div class="card"><h2 data-i="eqTitle"></h2><p class="small" data-i="eqNote"></p><canvas id="eq"></canvas></div>
+  <div class="card"><h2 data-i="mTitle"></h2><p class="small" id="mnote"></p><div class="months" id="months"></div><div class="mlab" id="mlab"></div></div>
+ </section>
+
+<style>
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mute);background:var(--panel)}td.r,th.r{text-align:right}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 10px 2px 8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute)}.stack td.r{text-align:start}}
+</style>
+ <section class="card"><div class="bar"><h2 data-i="trTitle"></h2><span class="small" id="tcount"></span></div>
+  <div class="tw"><table class="stack"><thead><tr id="thead"></tr></thead><tbody id="tb"></tbody></table></div>
+  <button id="more" hidden data-i="more"></button>
+ </section>
+
+<style>
+#support{background:var(--btc);color:var(--on);border-radius:14px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;scroll-margin-top:16px}
+@media(max-width:700px){#support{grid-template-columns:minmax(0,1fr)}}
+#support h2{font-size:clamp(24px,3vw,32px)}#support p{max-width:56ch}
+#support .row{display:flex;flex-wrap:wrap;gap:10px}
+#support .btn{background:var(--on);color:#fff;border-color:var(--on);min-height:48px;padding:8px 20px;font-size:17px}
+#support .btn.ghost{background:#fff3;color:var(--on);border-color:#1b120955}
+#support .small{color:#4a3212}
+.cup{width:100%;max-width:220px;justify-self:center}
+</style>
+ <section id="support">
+  <div style="display:grid;gap:12px"><h2 data-i="supTitle"></h2><p data-i="supText"></p>
+   <div class="row"><a class="btn" href="https://revolut.me/andriustuz" target="_blank" rel="noopener" data-i="supBtn"></a><a class="btn ghost" href="mailto:andriux29@gmail.com?subject=BTC%20testeris" data-i="ideaBtn"></a></div>
+   <p class="small"><span data-i="supNote"></span> revolut.me/andriustuz · andriux29@gmail.com</p></div>
+  <svg class="cup" viewBox="0 0 200 170" aria-hidden="true"><ellipse cx="96" cy="158" rx="70" ry="7" fill="#1b120933"/><path d="M40 60h112l-10 84c-2 14-12 20-26 20H76c-14 0-24-6-26-20Z" fill="#fff"/><path d="M152 76c22 0 30 12 30 24 0 16-14 28-36 30l3-14c14-2 21-8 21-16 0-6-5-11-15-11Z" fill="#fff"/><path d="M46 60h106l-2 14H48Z" fill="#6b3d12"/><circle cx="98" cy="114" r="26" fill="#f7931a"/><path d="M92 101v26M100 101v26M89 104h14c5 0 8 3 8 6s-3 6-8 6H89m0 0h15c5 0 8 3 8 6s-3 6-8 6H89" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M76 44c-6-8 6-14 0-24M98 44c-6-8 6-14 0-24M120 44c-6-8 6-14 0-24" fill="none" stroke="#1b120966" stroke-width="4" stroke-linecap="round"/></svg>
+ </section>
+</main>
+
+<style>
+aside{background:var(--panel);padding:18px 16px 28px;display:grid;gap:22px;align-content:start;border-right:1px solid var(--line)}
+@media(min-width:921px){aside{position:sticky;top:0;max-height:100vh;overflow-y:auto}}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:700;font-size:16px;padding:0;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:500}
+label.f input,label.f select{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);width:100%}
+.strats{display:grid;gap:6px}
+.strats button{text-align:left;display:grid;justify-content:stretch;gap:0;padding:8px 12px;font-weight:500}
+.strats button b{font-size:15px}.strats button span{font-size:13px;color:var(--mute)}
+.strats button[aria-pressed=true]{border-color:var(--btc);box-shadow:inset 4px 0 0 var(--btc)}
+.about{font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:40px}.chk input{width:22px;height:22px;accent-color:var(--btc);flex:none}
+#opt{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%}
+#optMsg{font-size:14px}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--btc)}
+</style>
+<aside>
+ <fieldset><legend data-i="fsStrat"></legend><div class="strats" id="strats"></div><p class="about" id="about"></p><div class="grid2" id="sparams"></div>
+  <label class="chk"><input type="checkbox" id="trendOn"> <span data-i="trendOn"></span></label>
+  <label class="f" id="trendBox"><span data-i="trendLen"></span><input type="number" id="trendLen" min="20" max="500" step="10"></label>
+  <label class="f"><span data-i="side"></span><select id="side"><option value="both" data-i="sideBoth"></option><option value="long" data-i="sideLong"></option><option value="short" data-i="sideShort"></option></select></label>
+ </fieldset>
+ <fieldset><legend data-i="fsExit"></legend>
+  <label class="f"><span data-i="stopMode"></span><select id="stopMode"><option value="atr" data-i="modeAtr"></option><option value="pct" data-i="modePct"></option></select></label>
+  <div class="grid2"><label class="f"><span id="tpL"></span><input type="number" id="tp" min="0" step="0.1"></label><label class="f"><span id="slL"></span><input type="number" id="sl" min="0" step="0.1"></label></div>
+  <label class="f"><span data-i="maxBars"></span><input type="number" id="maxBars" min="0" step="1"></label>
+  <label class="chk"><input type="checkbox" id="flip"> <span data-i="flip"></span></label>
+  <p class="small" data-i="tpNote"></p>
+ </fieldset>
+ <fieldset><legend data-i="fsMoney"></legend>
+  <div class="grid2"><label class="f"><span data-i="capital"></span><input type="number" id="capital" min="10" step="10"></label><label class="f"><span data-i="size"></span><input type="number" id="size" min="1" max="100" step="1"></label>
+  <label class="f"><span data-i="lev"></span><input type="number" id="lev" min="1" max="100" step="1"></label><label class="f"><span data-i="fee"></span><input type="number" id="fee" min="0" max="1" step="0.01"></label>
+  <label class="f"><span data-i="slip"></span><input type="number" id="slip" min="0" max="1" step="0.01"></label></div>
+  <p class="small" data-i="feeNote"></p>
+ </fieldset>
+ <fieldset><legend data-i="fsOpt"></legend>
+  <p class="small" data-i="optNote"></p>
+  <button id="opt" data-i="optBtn"></button><div class="prog" hidden id="prog"><i></i></div><p id="optMsg" aria-live="polite"></p>
+ </fieldset>
+ <button id="reset" data-i="reset"></button>
+</aside>
+</div>
+
+<style>
+dialog{border:0;padding:0;border-radius:14px;width:min(520px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
+.dlg{padding:22px;display:grid;gap:14px}.dlg ol{margin:0;padding-left:22px;display:grid;gap:6px}.dlg h3{margin-top:4px}
+.dlg .solid{background:var(--btc);color:var(--on);border-color:var(--btc);min-height:48px;font-size:17px}
+</style>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<style>#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);z-index:9;box-shadow:0 6px 24px #0005}</style>
+<div id="toast" role="status" hidden></div>
+
+<script src="engine.js"></script>
+<script>{
+const $=i=>document.getElementById(i),E=window.BTE;
+const L={
+lt:{title:'BTC strategijų testeris',install:'Įdiegti telefone',support:'Paremti kūrėją',disclaimer:'Tai istorinis patikrinimas, ne finansinis patarimas. Praeities rezultatai negarantuoja ateities.',
+ presets:['Patikrinta · 1 val.','Patikrinta · 15 min','Greitas skalpingas · 5 min','Kaip vaizdo įraše · 25x'],tf:{'5m':'5 min','15m':'15 min','1h':'1 val.'},
+ dataNote:(tf,a,b,n)=>`Bitstamp BTC/USD, ${tf} žvakės · ${a} – ${b} · ${n} žvakių`,loading:'Kraunami duomenys…',loadErr:'Nepavyko įkelti duomenų. Perkraukite puslapį.',
+ zoomOut:'Tolinti',zoomIn:'Artinti',toEnd:'Į pabaigą',lgLong:'pirkimas (long)',lgShort:'pardavimas trumpai (short)',lgExit:'■ išėjimas: žalias pelnas, raudonas nuostolis',lgHelp:'Tempkite grafiką į šonus, artinkite ratuku arba mygtukais',
+ st:{ret:'Strategijos grąža',bh:'BTC kaina per laikotarpį',end:'Galutinis kapitalas',n:'Sandorių',win:'Pelningų sandorių',pf:'Pelno faktorius',dd:'Didžiausias kritimas',fees:'Sumokėta mokesčių'},
+ v:{few:'Per mažai sandorių išvadoms',both:'Pelninga ir mokymo, ir patikrinimo dalyje',over:'Veikė tik duomenyse, pagal kuriuos parinkta – patikrinimo dalyje nuostolis',testOnly:'Patikrinimo dalyje pelninga, bet mokymo dalyje – nuostolis',none:'Nuostolinga abiejose dalyse',train:'Mokymo dalis',test:'Patikrinimas',tr:'sand.',
+  fewN:n=>`Tik ${n} sandoriai – rezultatą gali lemti atsitiktinumas.`,short:(s,b)=>`${s} pelno davė pardavimai trumpai, o BTC per laikotarpį pakito ${b}. Kylančioje rinkoje rezultatas gali būti daug prastesnis.`,long:s=>`${s} pelno davė pirkimai kylančioje rinkoje.`,
+  month:(m,s)=>`Vien ${m} davė ${s} viso pelno – rezultatas priklauso nuo vieno judesio.`,feeEat:s=>`Mokesčiai suvalgė ${s} pelno prieš mokesčius. Kuo trumpesni sandoriai, tuo labiau tai jaučiasi.`,feeLoss:(a,b)=>`Be mokesčių rezultatas būtų ${a} – mokesčiai (${b}) didžioji nuostolio dalis.`,
+  liq:n=>`${n} sandoriai likviduoti dėl sverto – prarasta visa jiems skirta suma.`,lev:(l,m)=>`Su ${l}x svertu BTC judesys ${m} prieš jus prarytų visą įkeistą sumą.`},
+ now:{last:'Paskutinis signalas:',at:'ties',none:'Signalų nėra',buy:'PIRKTI',sell:'PARDUOTI',open:(d,e,p)=>`Duomenų pabaigoje pozicija dar atidaryta (${d} nuo ${e}, dabar ${p} nuo įkeistos sumos).`,flat:'Duomenų pabaigoje pozicijos nėra.',live:'Tai ne tiesioginė kaina.',long:'pirkimas',short:'pardavimas'},
+ eqTitle:'Kapitalo kreivė',eqNote:'Oranžinė – strategija, pilka – jei tiesiog būtumėte nusipirkę BTC tuo pačiu kapitalu. Brūkšnys skiria mokymo ir patikrinimo dalis.',train:'Mokymas',test:'Patikrinimas',testArrow:'Patikrinimas →',vol:'Apyvarta, BTC',
+ mTitle:'Rezultatas pagal mėnesius',mNote:(p,n,b,w)=>`Pelningi ${p} iš ${n} mėnesių. Geriausias ${b}, blogiausias ${w}.`,
+ trTitle:'Sandoriai',th:['Įėjimas','Kryptis','Įėjimo kaina','Išėjimo kaina','Trukmė','Priežastis','Rezultatas'],buy:'▲ Pirkimas',sell:'▼ Pardavimas',noTr:'Sandorių nėra – pakeiskite nustatymus.',more:'Rodyti daugiau',
+ tcount:n=>`Iš viso ${n}, naujausi viršuje. Paspaudus sandorį, jis parodomas grafike. Rezultatas % – nuo įkeistos sumos.`,
+ why:{tp:'Take profit',sl:'Stop loss',flip:'Priešingas signalas',time:'Laiko limitas',liq:'Likviduota',end:'Laikotarpio pabaiga'},dur:{m:'min',h:'val.',d:'d.'},
+ supTitle:'Programėlė nemokama visiems',supText:'Jei ji padeda geriau suprasti prekybą ir sutaupo pinigų nuo blogų sprendimų, galite nupirkti autoriui kavos. Parama padeda programėlę tobulinti ir atnaujinti duomenis.',supBtn:'Paremti per Revolut',ideaBtn:'Pasiūlyti patobulinimą',supNote:'Nuorodos atsidaro naujame lange:',
+ fsStrat:'Strategija',trendOn:'Prekiauti tik ilgojo trendo kryptimi',trendLen:'Trendo EMA ilgis (žvakėmis)',side:'Kryptis',sideBoth:'Pirkimai ir pardavimai trumpai',sideLong:'Tik pirkimai (long)',sideShort:'Tik pardavimai trumpai (short)',
+ fsExit:'Išėjimas iš sandorio',stopMode:'TP ir SL matuojami',modeAtr:'ATR kartais (prisitaiko prie svyravimų)',modePct:'Procentais nuo kainos',tpL:'Take profit',slL:'Stop loss',maxBars:'Laiko limitas, žvakių (0 – be limito)',flip:'Išeiti ir apsiversti gavus priešingą signalą',tpNote:'0 prie take profit reiškia, kad pelnui leidžiama augti, kol suveiks stop loss arba priešingas signalas.',
+ fsMoney:'Pinigai ir mokesčiai',capital:'Pradinis kapitalas, $',size:'Pozicijos dydis, % kapitalo',lev:'Svertas, x',fee:'Mokestis už pusę, %',slip:'Praslydimas, %',feeNote:'Mokestis imamas įeinant ir išeinant. 0,05 % – įprastas ateities sandorių „taker“ mokestis biržose.',
+ fsOpt:'Parametrų paieška',optNote:'Išbando šimtus derinių tik pagal mokymo dalį (pirmus 70 % laikotarpio), o rezultatą tikrina likusiuose 30 %, kurių paieška nematė.',optBtn:'Rasti geriausius parametrus',reset:'Atstatyti rekomenduojamus',
+ optRun:(a,b)=>`Tikrinama ${a} iš ${b}…`,optNone:'Nė vienas derinys mokymo dalyje nedavė bent 20 sandorių. Išbandykite kitą laiko rėmą.',optRes:(a,b)=>`Geriausias derinys mokymo dalyje: ${a}. Patikrinimo dalyje, kurios paieška nematė: ${b}.`,optOver:' Tai rodo, kad rastas derinys tik „prisitaikė“ prie praeities.',
+ strats:{ema:['Trendo sekimas','EMA susikirtimas','Perka, kai greitas slankusis vidurkis kerta lėtą iš apačios, ir parduoda atvirkščiai. Su trendo filtru prekiauja tik ilgojo trendo kryptimi.',['Greitas EMA','Lėtas EMA']],
+  rsi:['Kritimo pirkimas','RSI atšokimas','Perka, kai RSI nukrenta žemiau ribos ir vėl pakyla (kaina perparduota), parduoda atvirkščiai. Su trendo filtru perka tik kylant ilgajam trendui.',['RSI ilgis','Pirkimo riba','Pardavimo riba']],
+  don:['Proveržis','Donchian kanalas','Perka, kai kaina uždaroma virš aukščiausios per N žvakių kainos, parduoda, kai žemiau žemiausios. Gaudo staigius judesius.',['Kanalo ilgis']],
+  bb:['Grįžimas į vidurį','Bollinger juostos','Perka, kai kaina grįžta į vidų po kritimo žemiau apatinės juostos, parduoda po šuolio virš viršutinės.',['Juostų ilgis','Plotis (σ)']]},
+ ins:{title:'Įdiegti telefone',ready:'Jūsų naršyklė leidžia įdiegti programėlę vienu paspaudimu.',btn:'Įdiegti dabar',done:'Programėlė jau įdiegta – ieškokite jos telefono ekrane.',installed:'BTC testeris įdiegtas – rasite jį tarp programėlių.',
+  android:'Android (Chrome)',aSteps:['Atidarykite šį puslapį „Chrome“ naršyklėje.','Paspauskite meniu ⋮ viršuje dešinėje.','Pasirinkite „Įdiegti programą“ arba „Pridėti prie pradžios ekrano“.'],
+  ios:'iPhone ir iPad (Safari)',iSteps:['Atidarykite šį puslapį „Safari“ naršyklėje.','Paspauskite „Bendrinti“ mygtuką (kvadratas su rodykle).','Pasirinkite „Į pradžios ekraną“ ir „Pridėti“.'],
+  frame:'Claude puslapyje programėlė įsidės kaip greita nuoroda į pradžios ekraną. Pilna versija, veikianti be interneto, įdiegiama iš savo svetainės (pvz., GitHub Pages).',close:'Uždaryti'},
+},
+en:{title:'BTC Strategy Tester',install:'Install on phone',support:'Support the developer',disclaimer:'This is a historical test, not financial advice. Past results do not guarantee future returns.',
+ presets:['Tested · 1 h','Tested · 15 min','Fast scalping · 5 min','Like the video · 25x'],tf:{'5m':'5 min','15m':'15 min','1h':'1 h'},
+ dataNote:(tf,a,b,n)=>`Bitstamp BTC/USD, ${tf} candles · ${a} – ${b} · ${n} candles`,loading:'Loading data…',loadErr:'Could not load data. Please reload the page.',
+ zoomOut:'Zoom out',zoomIn:'Zoom in',toEnd:'Go to end',lgLong:'buy (long)',lgShort:'sell short',lgExit:'■ exit: green profit, red loss',lgHelp:'Drag the chart sideways, zoom with the wheel or buttons',
+ st:{ret:'Strategy return',bh:'BTC price over period',end:'Final capital',n:'Trades',win:'Winning trades',pf:'Profit factor',dd:'Max drawdown',fees:'Fees paid'},
+ v:{few:'Too few trades to conclude anything',both:'Profitable in both the training and test periods',over:'Only worked on the data it was tuned on – loss in the test period',testOnly:'Profitable in the test period, but lost in training',none:'Lost money in both periods',train:'Training period',test:'Test period',tr:'trades',
+  fewN:n=>`Only ${n} trades – the result may be down to luck.`,short:(s,b)=>`${s} of the profit came from short sells while BTC moved ${b}. In a rising market the result could be much worse.`,long:s=>`${s} of the profit came from buys in a rising market.`,
+  month:(m,s)=>`${m} alone produced ${s} of all profit – the result hinges on one move.`,feeEat:s=>`Fees ate ${s} of the pre-fee profit. The shorter the trades, the more this bites.`,feeLoss:(a,b)=>`Without fees the result would be ${a} – fees (${b}) are most of the loss.`,
+  liq:n=>`${n} trades were liquidated because of leverage – their whole margin was lost.`,lev:(l,m)=>`At ${l}x leverage a ${m} BTC move against you wipes out the whole margin.`},
+ now:{last:'Last signal:',at:'at',none:'No signals',buy:'BUY',sell:'SELL',open:(d,e,p)=>`A position is still open at the end of the data (${d} from ${e}, now ${p} on margin).`,flat:'No open position at the end of the data.',live:'This is not a live price.',long:'long',short:'short'},
+ eqTitle:'Equity curve',eqNote:'Orange is the strategy, grey is simply buying BTC with the same capital. The dashed line splits the training and test periods.',train:'Training',test:'Test',testArrow:'Test →',vol:'Volume, BTC',
+ mTitle:'Monthly results',mNote:(p,n,b,w)=>`${p} of ${n} months profitable. Best ${b}, worst ${w}.`,
+ trTitle:'Trades',th:['Entry','Direction','Entry price','Exit price','Duration','Reason','Result'],buy:'▲ Long',sell:'▼ Short',noTr:'No trades – change the settings.',more:'Show more',
+ tcount:n=>`${n} in total, newest first. Tap a trade to see it on the chart. Result % is on margin.`,
+ why:{tp:'Take profit',sl:'Stop loss',flip:'Opposite signal',time:'Time limit',liq:'Liquidated',end:'End of period'},dur:{m:'min',h:'h',d:'d'},
+ supTitle:'This app is free for everyone',supText:'If it helps you understand trading better and saves you money on bad decisions, you can buy the author a coffee. Support helps improve the app and keep the data fresh.',supBtn:'Support via Revolut',ideaBtn:'Suggest an improvement',supNote:'Links open in a new window:',
+ fsStrat:'Strategy',trendOn:'Only trade with the long-term trend',trendLen:'Trend EMA length (candles)',side:'Direction',sideBoth:'Longs and shorts',sideLong:'Longs only',sideShort:'Shorts only',
+ fsExit:'Exiting a trade',stopMode:'TP and SL measured in',modeAtr:'ATR multiples (adapts to volatility)',modePct:'Percent of price',tpL:'Take profit',slL:'Stop loss',maxBars:'Time limit, candles (0 = none)',flip:'Exit and reverse on an opposite signal',tpNote:'A take profit of 0 lets profits run until the stop loss or an opposite signal.',
+ fsMoney:'Money and fees',capital:'Starting capital, $',size:'Position size, % of capital',lev:'Leverage, x',fee:'Fee per side, %',slip:'Slippage, %',feeNote:'The fee is charged on entry and on exit. 0.05% is a typical futures taker fee.',
+ fsOpt:'Parameter search',optNote:'Tries hundreds of combinations on the training period only (first 70%), then checks the winner on the remaining 30% it never saw.',optBtn:'Find the best parameters',reset:'Reset to recommended',
+ optRun:(a,b)=>`Testing ${a} of ${b}…`,optNone:'No combination produced at least 20 trades in training. Try another timeframe.',optRes:(a,b)=>`Best combination in training: ${a}. In the unseen test period: ${b}.`,optOver:' This shows the combination was just fitted to the past.',
+ strats:{ema:['Trend following','EMA crossover','Buys when the fast moving average crosses above the slow one and sells on the opposite cross. With the trend filter it only trades in the long-term trend direction.',['Fast EMA','Slow EMA']],
+  rsi:['Buy the dip','RSI bounce','Buys when RSI drops below the threshold and turns back up (oversold), sells the opposite. With the trend filter it only buys in a rising long-term trend.',['RSI length','Buy level','Sell level']],
+  don:['Breakout','Donchian channel','Buys when price closes above the highest price of the last N candles and sells below the lowest. Catches sharp moves.',['Channel length']],
+  bb:['Mean reversion','Bollinger Bands','Buys when price comes back inside after dropping below the lower band and sells after a spike above the upper band.',['Band length','Width (σ)']]},
+ ins:{title:'Install on your phone',ready:'Your browser can install the app in one tap.',btn:'Install now',done:'The app is already installed – look for it on your home screen.',installed:'BTC Tester installed – you will find it among your apps.',
+  android:'Android (Chrome)',aSteps:['Open this page in Chrome.','Tap the ⋮ menu in the top right.','Choose “Install app” or “Add to Home screen”.'],
+  ios:'iPhone and iPad (Safari)',iSteps:['Open this page in Safari.','Tap the Share button (square with an arrow).','Choose “Add to Home Screen” and “Add”.'],
+  frame:'On the Claude page the app is added as a quick home-screen shortcut. The full offline version installs from its own website (e.g. GitHub Pages).',close:'Close'},
+}};
+let lang='lt';try{const s=localStorage.getItem('btc-tester-lang');if(L[s])lang=s}catch(e){}
+let T=L[lang];
+const TFS={'5m':300,'15m':900,'1h':3600};
+const BASE={capital:1000,fee:0.05,slip:0.01,lev:1,size:100,flip:true,stopMode:'atr',side:'both',trendOn:true,trendLen:200,maxBars:0};
+const SP={ema:{fast:9,slow:21},rsi:{len:14,lo:30,hi:70},don:{len:20},bb:{len:20,k:2}};
+const PRESETS=[
+ {tf:'1h',strat:'bb',sp:{len:30,k:2},tp:0,sl:2.5},
+ {tf:'15m',strat:'bb',sp:{len:70,k:2},tp:0,sl:2.5},
+ {tf:'5m',strat:'rsi',sp:{len:7,lo:25,hi:75},tp:1.5,sl:1.5,maxBars:24},
+ {tf:'5m',strat:'ema',sp:{fast:9,slow:21},tp:1,sl:1,maxBars:12,trendOn:false,lev:25,size:10},
+];
+const clone=o=>JSON.parse(JSON.stringify(o));
+function presetState(k){const p=PRESETS[k],s={...clone(BASE),tf:p.tf,strat:p.strat,sp:clone(SP),preset:k};s.sp[p.strat]={...s.sp[p.strat],...p.sp};for(const x of['tp','sl','maxBars','trendOn','lev','size'])if(x in p)s[x]=p[x];return s}
+let P=presetState(0);
+try{const s=JSON.parse(localStorage.getItem('btc-tester-v1'));if(s&&s.sp&&TFS[s.tf])P={...P,...s}}catch(e){}
+const DATA={},LOADING={};let R=null,V={a:0,m:160},hover=-1,shown=40,timer=0;
+
+const loc=()=>lang==='lt'?'lt-LT':'en-GB';
+const fmt=(v,d=0)=>v.toLocaleString(loc(),{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=v=>lang==='lt'?(v<0?'−':'')+fmt(Math.abs(v),Math.abs(v)<100?2:0)+' $':(v<0?'−':'')+'$'+fmt(Math.abs(v),Math.abs(v)<100?2:0);
+const pct=(v,d=1)=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d)+(lang==='lt'?' %':'%');
+const cls=v=>v>0?'up':v<0?'dn':'';
+const dt=(t,y)=>new Date(t*1000).toLocaleString(loc(),{year:y?'numeric':undefined,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const day=t=>new Date(t*1000).toLocaleDateString(loc(),{year:'numeric',month:'2-digit',day:'2-digit'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// ---- kalba
+function applyLang(){
+ T=L[lang];document.documentElement.lang=lang;document.title=T.title;
+ document.querySelectorAll('[data-i]').forEach(el=>{const v=T[el.dataset.i];if(typeof v==='string')el.textContent=v});
+ document.querySelectorAll('[data-ia]').forEach(el=>el.setAttribute('aria-label',T[el.dataset.ia]));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+ $('presets').innerHTML=T.presets.map((p,i)=>`<button data-pre="${i}">${p}</button>`).join('');
+ $('tfs').innerHTML=Object.keys(TFS).map(k=>`<button data-tf="${k}">${T.tf[k]}</button>`).join('');
+ $('strats').innerHTML=Object.keys(E.STRATS).map(k=>`<button data-st="${k}"><b>${T.strats[k][0]}</b><span>${T.strats[k][1]}</span></button>`).join('');
+ $('thead').innerHTML=T.th.map((h,i)=>`<th${[2,3,6].includes(i)?' class="r"':''}>${h}</th>`).join('');
+ $('load').textContent=T.loading;
+ syncUI();if(R){dataNote();render()}
+}
+function dataNote(){const S=DATA[P.tf];if(S)$('dataNote').textContent=T.dataNote(T.tf[P.tf],day(S.t[0]),dt(S.t[S.n-1]+TFS[P.tf],true),fmt(S.n))}
+
+// ---- valdikliai
+const FIELDS=['trendLen','side','stopMode','tp','sl','maxBars','capital','size','lev','fee','slip'];
+function syncUI(){
+ document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pre===P.preset)));
+ document.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===P.tf)));
+ document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.st===P.strat)));
+ const st=E.STRATS[P.strat],tx=T.strats[P.strat];$('about').textContent=tx[2];
+ $('sparams').innerHTML=st.params.map(([k,,d,mn,mx,step],i)=>`<label class="f">${tx[3][i]}<input type="number" id="sp-${k}" data-sp="${k}" min="${mn}" max="${mx}" step="${step}" value="${P.sp[P.strat][k]}"></label>`).join('');
+ FIELDS.forEach(f=>$(f).value=P[f]);$('trendOn').checked=P.trendOn;$('flip').checked=P.flip;$('trendBox').hidden=!P.trendOn;
+ const u=P.stopMode==='atr'?'ATR':'%';$('tpL').textContent=T.tpL+', '+u;$('slL').textContent=T.slL+', '+u;
+}
+function changed(){P.preset=-1;syncUI();schedule()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.lang){lang=d.lang;try{localStorage.setItem('btc-tester-lang',lang)}catch(e){}applyLang()}
+ else if(d.pre){P=presetState(+d.pre);syncUI();load(true)}
+ else if(d.tf){P.tf=d.tf;P.preset=-1;syncUI();load(true)}
+ else if(d.st){P.strat=d.st;changed()}
+ else if(b.id==='zi')zoom(0.7);else if(b.id==='zo')zoom(1/0.7);
+ else if(b.id==='zend'){V.a=1e9;draw()}
+ else if(b.id==='reset'){P=presetState(0);syncUI();load(true)}
+ else if(b.id==='more'){shown+=60;table()}
+ else if(b.id==='opt')optimize();
+ else if(b.id==='installBtn'){gc('install-click');if(deferred)doInstall();else installDlg()}
+ else if(b.id==='doInstall'&&deferred)doInstall();
+ else if(b.id==='dlgClose')$('dlg').close();
+});
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').close()});
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr||tr.dataset.tr==null||!R)return;const t=R.full.trades[+tr.dataset.tr];
+ V.m=Math.max(80,Math.min(400,(t.i1-t.i0)*3+40));V.a=t.i0-Math.round(V.m/3);draw();$('cv').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+document.querySelector('aside').addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.sp){const v=parseFloat(el.value);if(isFinite(v))P.sp[P.strat][el.dataset.sp]=v}
+ else if(el.id==='trendOn'){P.trendOn=el.checked;$('trendBox').hidden=!el.checked}
+ else if(el.id==='flip')P.flip=el.checked;
+ else if(FIELDS.includes(el.id)){P[el.id]=el.type==='number'?parseFloat(el.value):el.value;if(el.id==='stopMode')syncUI()}
+ else return;
+ P.preset=-1;document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed','false'));schedule()});
+
+// ---- įdiegimas į telefoną
+// Kaip Žvyrkelyje: savo svetainėje (GitHub Pages) naršyklė leidžia įdiegti vienu paspaudimu.
+let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').classList.add('solid')});
+addEventListener('appinstalled',()=>{deferred=null;gc('installed');$('installBtn').hidden=true;toast(T.ins.installed)});
+function doInstall(){const ev=deferred;deferred=null;ev.prompt();ev.userChoice.then(c=>{if(c.outcome!=='accepted'){deferred=ev}}).catch(()=>{}).finally(()=>{try{$('dlg').close()}catch(e){}})}
+function gc(n){try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'btc-testeris-'+n,title:n,event:true})}catch(e){}}
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4500)}
+$('support').addEventListener('click',e=>{const a=e.target.closest('a');if(a)gc(a.href.startsWith('mailto')?'idea-click':'support-click')});
+if(standalone)$('installBtn').hidden=true;
+try{if('serviceWorker'in navigator&&window.self===window.top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+function installDlg(){const I=T.ins,framed=window.self!==window.top,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const steps=(h,a)=>`<h3>${h}</h3><ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ $('dlgBody').innerHTML=`<h2>${I.title}</h2>`+(standalone?`<p>${I.done}</p>`:deferred?`<p>${I.ready}</p><button class="solid" id="doInstall">${I.btn}</button>`:'')+
+  (standalone?'':(ios?steps(I.ios,I.iSteps)+steps(I.android,I.aSteps):steps(I.android,I.aSteps)+steps(I.ios,I.iSteps)))+(framed?`<p class="small">${I.frame}</p>`:'')+`<button id="dlgClose">${I.close}</button>`;
+ $('dlg').showModal()}
+
+// ---- duomenys
+async function load(resetView){
+ const tf=P.tf;$('load').hidden=!!DATA[tf];
+ if(!DATA[tf]){
+  if(!LOADING[tf])LOADING[tf]=(async()=>{const res=await fetch('btc_'+tf+'.json');if(!res.ok)throw new Error(res.status);const rd=res.body.getReader();let got=0,parts=[];
+   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(P.tf===tf)$('load').textContent=T.loading+' '+fmt(got/1048576,1)+' MB'}
+   const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());DATA[tf]=E.series(JSON.parse(txt))})();
+  try{await LOADING[tf]}catch(e){$('load').textContent=T.loadErr;LOADING[tf]=null;return}
+  if(P.tf!==tf)return;$('load').hidden=true;
+ }
+ dataNote();if(resetView){V.m=160;V.a=1e9}
+ compute();
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(compute,120)}
+function params(){const sp=P.sp[P.strat];return{...P,...sp,trendLen:P.trendOn?Math.max(2,P.trendLen|0):0,fast:sp.fast|0,slow:sp.slow|0,len:Math.max(2,sp.len|0)}}
+
+// ---- skaičiavimas
+function compute(){
+ const S=DATA[P.tf];if(!S)return;const p=params();
+ if(!(p.capital>0)||!(p.size>0)||!(p.lev>=1))return;
+ const sig=E.signals(S,P.strat,p),cut=Math.floor(S.n*.7);
+ R={S,p,sig,cut,full:E.backtest(S,sig,p,0,S.n),tr:E.backtest(S,sig,p,0,cut),te:E.backtest(S,sig,p,cut,S.n)};
+ const c=S.c;R.ov=[];
+ if(P.strat==='ema')R.ov=[[E.ema(c,p.fast),'#3b82f6'],[E.ema(c,p.slow),'#a855f7']];
+ if(P.strat==='bb'){const m=E.sma(c,p.len),sd=E.stdev(c,p.len,m);R.ov=[[m,'#a855f7'],[m.map((v,i)=>v+p.k*sd[i]),'#3b82f6'],[m.map((v,i)=>v-p.k*sd[i]),'#3b82f6']]}
+ if(P.strat==='don')R.ov=[[E.rollMax(S.h,p.len),'#3b82f6'],[E.rollMin(S.l,p.len),'#3b82f6']];
+ if(p.trendLen)R.ov.push([E.ema(c,p.trendLen),'#f7931a',2]);
+ R.sub=P.strat==='rsi'?E.rsi(c,p.len):null;
+ shown=40;render();save();
+}
+function render(){stats();verdict();now();draw();equity();months();table()}
+function save(){try{localStorage.setItem('btc-tester-v1',JSON.stringify(P))}catch(e){}}
+
+function stats(){const s=R.full.stats,t=T.st;
+ const items=[[pct(s.ret),t.ret,cls(s.ret)],[pct(s.bh),t.bh,cls(s.bh)],[usd(s.end),t.end,''],[fmt(s.n),`${t.n} (${s.longs} / ${s.shorts})`,''],[fmt(s.win,0)+(lang==='lt'?' %':'%'),t.win,''],[isFinite(s.pf)?fmt(s.pf,2):'∞',t.pf,s.pf>=1?'up':'dn'],[pct(-s.maxDD),t.dd,'dn'],[usd(s.fees),t.fees,'']];
+ $('stats').innerHTML=items.map(([v,l,c])=>`<div><b class="${c}">${v}</b><span>${l}</span></div>`).join('');}
+
+function verdict(){
+ const{tr,te,full,S,cut}=R,a=tr.stats,b=te.stats,f=full.stats,Tr=full.trades,v=T.v,P0=x=>fmt(x,0)+(lang==='lt'?' %':'%');
+ const lp=Tr.filter(t=>t.dir>0).reduce((x,t)=>x+t.pnl,0),sp=Tr.filter(t=>t.dir<0).reduce((x,t)=>x+t.pnl,0),tot=lp+sp;
+ const mm={};Tr.forEach(t=>{const k=new Date(t.t1*1000).toLocaleDateString(loc(),{year:'numeric',month:'long'});mm[k]=(mm[k]||0)+t.pnl});
+ const top=Object.entries(mm).sort((x,y)=>y[1]-x[1])[0];
+ let title,col;
+ if(f.n<15){title=v.few;col='var(--mute)'}
+ else if(a.ret>0&&b.ret>0){title=v.both;col='var(--up)'}
+ else if(b.ret<=0&&a.ret>0){title=v.over;col='var(--dn)'}
+ else if(b.ret>0){title=v.testOnly;col='var(--btc)'}
+ else{title=v.none;col='var(--dn)'}
+ const pts=[];
+ if(f.n>=15&&f.n<40)pts.push(v.fewN(f.n));
+ if(tot>0&&sp>0.75*tot&&R.p.side!=='long')pts.push(v.short(P0(sp/tot*100),pct(f.bh)));
+ if(tot>0&&lp>0.75*tot&&R.p.side!=='short'&&f.bh>0)pts.push(v.long(P0(lp/tot*100)));
+ if(top&&tot>0&&top[1]>0.5*tot)pts.push(v.month(top[0],P0(top[1]/tot*100)));
+ const gross=tot+f.fees;if(f.fees>0&&gross>0&&f.fees>0.5*gross)pts.push(v.feeEat(P0(f.fees/gross*100)));
+ if(tot<=0&&f.fees>Math.abs(tot)*0.5)pts.push(v.feeLoss(usd(tot+f.fees),usd(f.fees)));
+ const liq=Tr.filter(t=>t.why==='liq').length;if(liq)pts.push(v.liq(liq));
+ if(R.p.lev>=10)pts.push(v.lev(R.p.lev,pct(100/R.p.lev).replace('+','')));
+ $('verdict').innerHTML=`<h2 style="color:${col}">${title}</h2>
+ <div class="split"><div><span class="small">${v.train} · ${day(S.t[1])} – ${day(S.t[cut-1])}</span><br><b class="${cls(a.ret)}">${pct(a.ret)}</b> <span class="small">${a.n} ${v.tr} · BTC ${pct(a.bh)}</span></div>
+ <div><span class="small">${v.test} · ${day(S.t[cut])} – ${day(S.t[S.n-1])}</span><br><b class="${cls(b.ret)}">${pct(b.ret)}</b> <span class="small">${b.n} ${v.tr} · BTC ${pct(b.bh)}</span></div></div>
+ ${pts.length?`<ul>${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`;
+}
+function now(){const{S,sig,full}=R,n=T.now;let j=S.n-1;while(j>0&&!sig[j])j--;
+ const last=full.trades[full.trades.length-1],open=last&&last.why==='end'?last:null;
+ const tag=d=>`<span class="tag" style="background:${d>0?'var(--up)':'var(--dn)'}">${d>0?n.buy:n.sell}</span>`;
+ $('now').innerHTML=(sig[j]?`<span>${n.last} ${tag(sig[j])} ${dt(S.t[j]+TFS[P.tf])} ${n.at} ${usd(S.c[j])}</span>`:`<span>${n.none}</span>`)+
+ `<span class="small">${open?n.open(open.dir>0?n.long:n.short,usd(open.entry),pct(open.pct)):n.flat} ${n.live}</span>`}
+
+// ---- grafikas
+const cv=$('cv'),cx=cv.getContext('2d');
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function css(n){probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888'}
+function ticks(mn,mx,cnt){const span=mx-mn,st=Math.pow(10,Math.floor(Math.log10(span/cnt))),m=[1,2,2.5,5,10].find(x=>span/(st*x)<=cnt)*st;const out=[];for(let v=Math.ceil(mn/m)*m;v<=mx;v+=m)out.push(v);return out}
+function draw(){
+ if(!R)return;const S=R.S,dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ if(!W)return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ V.m=Math.max(30,Math.min(V.m,S.n,1500));V.a=Math.max(0,Math.min(Math.round(V.a),S.n-V.m));
+ const a=V.a,b=a+V.m,rw=66,bot=22,subH=Math.round(H*.17),mH=H-bot-subH-6,bw=(W-rw)/V.m;
+ const up=css('--up'),dn=css('--dn'),ink=css('--ink'),mute=css('--mute'),line=css('--line'),bg=css('--bg');
+ let mn=Infinity,mx=-Infinity;for(let i=a;i<b;i++){if(S.l[i]<mn)mn=S.l[i];if(S.h[i]>mx)mx=S.h[i]}
+ for(const[o]of R.ov)for(let i=a;i<b;i++){const v=o[i];if(v>0&&v<mx*1.15&&v>mn*.85){if(v<mn)mn=v;if(v>mx)mx=v}}
+ const pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;const y=v=>6+(mx-v)/(mx-mn)*(mH-12),X=i=>(i-a+.5)*bw;
+ cx.font='12px "IBM Plex Sans",sans-serif';cx.textBaseline='middle';
+ for(const v of ticks(mn,mx,6)){const yy=Math.round(y(v))+.5;cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(W-rw,yy);cx.stroke();cx.fillStyle=mute;cx.fillText(fmt(v),W-rw+6,yy)}
+ if(R.cut>a&&R.cut<b){const xx=X(R.cut)-bw/2;cx.setLineDash([4,4]);cx.strokeStyle=mute;cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,mH);cx.stroke();cx.setLineDash([]);cx.fillStyle=mute;cx.fillText(T.testArrow,xx+6,mH-10)}
+ const body=Math.max(1,bw*.68);
+ for(let i=a;i<b;i++){const o=S.o[i],c=S.c[i],u=c>=o,x=X(i);cx.strokeStyle=cx.fillStyle=u?up:dn;cx.lineWidth=1;cx.beginPath();cx.moveTo(Math.round(x)+.5,y(S.h[i]));cx.lineTo(Math.round(x)+.5,y(S.l[i]));cx.stroke();const t=y(Math.max(o,c)),h=Math.max(1,Math.abs(y(o)-y(c)));cx.fillRect(x-body/2,t,body,h)}
+ for(const[o,col,lw]of R.ov){cx.strokeStyle=col;cx.lineWidth=lw||1.3;cx.beginPath();let st=false;for(let i=a;i<b;i++){const v=o[i];if(!(v>0)){st=false;continue}const yy=y(v);st?cx.lineTo(X(i),yy):cx.moveTo(X(i),yy);st=true}cx.stroke()}
+ const r=Math.max(4,Math.min(8,bw*.5));
+ for(const t of R.full.trades){if(t.i1<a||t.i0>=b)continue;const win=t.pnl>0;
+  cx.setLineDash([3,3]);cx.strokeStyle=win?up:dn;cx.lineWidth=1.2;cx.beginPath();cx.moveTo(X(t.i0),y(t.entry));cx.lineTo(X(t.i1),y(t.exit));cx.stroke();cx.setLineDash([]);
+  if(t.i0>=a){const x=X(t.i0);cx.fillStyle=t.dir>0?up:dn;cx.beginPath();if(t.dir>0){const yy=y(S.l[t.i0])+r+5;cx.moveTo(x,yy-r);cx.lineTo(x+r,yy+r*.8);cx.lineTo(x-r,yy+r*.8)}else{const yy=y(S.h[t.i0])-r-5;cx.moveTo(x,yy+r);cx.lineTo(x+r,yy-r*.8);cx.lineTo(x-r,yy-r*.8)}cx.fill()}
+  if(t.i1<b){const x=X(t.i1);cx.fillStyle=win?up:dn;cx.strokeStyle=bg;cx.lineWidth=1.5;cx.beginPath();cx.rect(x-r*.6,y(t.exit)-r*.6,r*1.2,r*1.2);cx.fill();cx.stroke()}}
+ const lc=S.c[b-1],ly=y(lc);cx.fillStyle=ink;cx.fillRect(W-rw,ly-10,rw,20);cx.fillStyle=bg;cx.fillText(fmt(lc),W-rw+6,ly);
+ const sy=mH+6;cx.strokeStyle=line;cx.beginPath();cx.moveTo(0,sy+.5);cx.lineTo(W,sy+.5);cx.stroke();
+ if(R.sub){const yy=v=>sy+4+(100-v)/100*(subH-8);cx.setLineDash([3,3]);for(const v of[R.p.lo,R.p.hi]){cx.strokeStyle=mute;cx.beginPath();cx.moveTo(0,yy(v));cx.lineTo(W-rw,yy(v));cx.stroke();cx.fillStyle=mute;cx.fillText(String(v),W-rw+6,yy(v))}cx.setLineDash([]);cx.strokeStyle='#a855f7';cx.lineWidth=1.3;cx.beginPath();for(let i=a;i<b;i++){i===a?cx.moveTo(X(i),yy(R.sub[i])):cx.lineTo(X(i),yy(R.sub[i]))}cx.stroke();cx.fillStyle=mute;cx.fillText('RSI',6,sy+12)}
+ else{let vm=0;for(let i=a;i<b;i++)if(S.v[i]>vm)vm=S.v[i];cx.globalAlpha=.45;for(let i=a;i<b;i++){const h=S.v[i]/(vm||1)*(subH-10);cx.fillStyle=S.c[i]>=S.o[i]?up:dn;cx.fillRect(X(i)-body/2,sy+subH-h,body,h)}cx.globalAlpha=1;cx.fillStyle=mute;cx.fillText(T.vol,6,sy+12)}
+ cx.fillStyle=mute;const step=Math.max(1,Math.round(110/bw));for(let i=a+Math.floor(step/2);i<b;i+=step){cx.fillText(dt(S.t[i]),Math.max(2,Math.min(W-rw-80,X(i)-38)),H-10)}
+ if(hover>=a&&hover<b){const x=X(hover);cx.strokeStyle=mute;cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H-bot);cx.stroke();cx.setLineDash([]);
+  const i=hover,ch=(S.c[i]/S.o[i]-1)*100,k=lang==='lt'?['A','Aukšč.','Žem.','U']:['O','H','L','C'];$('info').innerHTML=`${dt(S.t[i],true)} · ${k[0]} ${fmt(S.o[i])} · ${k[1]} ${fmt(S.h[i])} · ${k[2]} ${fmt(S.l[i])} · ${k[3]} <b class="${cls(ch)}">${fmt(S.c[i])}</b> (${pct(ch,2)})`}
+ else $('info').textContent='';
+}
+function zoom(f,at){if(!R)return;const c=at==null?V.a+V.m/2:at,m=Math.max(30,Math.min(1500,Math.round(V.m*f)));V.a=c-(c-V.a)*m/V.m;V.m=m;draw()}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,a:V.a,id:e.pointerId};cv.style.cursor='grabbing'});
+addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});
+cv.addEventListener('pointermove',e=>{if(!R)return;const rc=cv.getBoundingClientRect(),bw=(rc.width-66)/V.m;
+ if(drag&&drag.id===e.pointerId){const dx=e.clientX-drag.x;if(Math.abs(dx)>3){V.a=drag.a-dx/bw;hover=-1;draw();return}}
+ hover=Math.floor((e.clientX-rc.left)/bw)+V.a;draw()});
+cv.addEventListener('pointerleave',()=>{hover=-1;draw()});
+cv.addEventListener('wheel',e=>{if(!R)return;e.preventDefault();const rc=cv.getBoundingClientRect(),bw=(rc.width-66)/V.m;zoom(e.deltaY>0?1.15:1/1.15,V.a+(e.clientX-rc.left)/bw)},{passive:false});
+addEventListener('keydown',e=>{if(!R||/INPUT|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft'){V.a-=V.m/5;draw()}if(e.key==='ArrowRight'){V.a+=V.m/5;draw()}});
+const ro=new ResizeObserver(()=>{draw();equity()});ro.observe(cv);
+
+// ---- kapitalo kreivė
+const eq=$('eq'),ex=eq.getContext('2d');
+function equity(){if(!R)return;const{S,full,cut,p}=R,dpr=devicePixelRatio||1,W=eq.clientWidth,H=eq.clientHeight;if(!W)return;
+ eq.width=Math.round(W*dpr);eq.height=Math.round(H*dpr);ex.setTransform(dpr,0,0,dpr,0,0);ex.clearRect(0,0,W,H);
+ const cu=full.curve,n=cu.length,f=full.from,bh=cu.map((_,k)=>p.capital*S.c[f+k]/S.o[f]);
+ let mn=Infinity,mx=-Infinity;for(let k=0;k<n;k++){mn=Math.min(mn,cu[k],bh[k]);mx=Math.max(mx,cu[k],bh[k])}
+ const pd=(mx-mn)*.08||1;mn-=pd;mx+=pd;const Lp=8,Rr=60,x=k=>Lp+k/(n-1)*(W-Lp-Rr),y=v=>8+(mx-v)/(mx-mn)*(H-30);
+ ex.font='12px "IBM Plex Sans",sans-serif';ex.textBaseline='middle';const mute=css('--mute');
+ for(const v of ticks(mn,mx,4)){ex.strokeStyle=css('--line');ex.beginPath();ex.moveTo(Lp,y(v));ex.lineTo(W-Rr,y(v));ex.stroke();ex.fillStyle=mute;ex.fillText(usd(v),W-Rr+6,y(v))}
+ const xc=x(cut-f);ex.setLineDash([4,4]);ex.strokeStyle=mute;ex.beginPath();ex.moveTo(xc,0);ex.lineTo(xc,H-22);ex.stroke();ex.setLineDash([]);
+ const step=Math.max(1,Math.floor(n/(W-Lp-Rr)));
+ for(const[arr,col,w]of[[bh,mute,1.5],[cu,'#f7931a',2.5]]){ex.strokeStyle=col;ex.lineWidth=w;ex.beginPath();for(let k=0;k<n;k+=step){k?ex.lineTo(x(k),y(arr[k])):ex.moveTo(x(k),y(arr[k]))}ex.lineTo(x(n-1),y(arr[n-1]));ex.stroke()}
+ ex.fillStyle=mute;ex.fillText(day(S.t[f]),Lp,H-10);const de=day(S.t[S.n-1]);ex.fillText(de,W-Rr-ex.measureText(de).width,H-10);ex.fillText(T.train,Math.max(Lp,xc-ex.measureText(T.train).width-6),14);ex.fillText(T.test,xc+6,14)}
+
+function months(){const{full,S}=R,mm=new Map();
+ const d0=new Date(S.t[1]*1000),d1=new Date(S.t[S.n-1]*1000),key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ for(let d=new Date(d0.getFullYear(),d0.getMonth(),1);d<=d1;d.setMonth(d.getMonth()+1))mm.set(key(d),0);
+ full.trades.forEach(t=>{const k=key(new Date(t.t1*1000));if(mm.has(k))mm.set(k,mm.get(k)+t.pnl)});
+ const arr=[...mm],mx=Math.max(1,...arr.map(x=>Math.abs(x[1])));
+ $('months').innerHTML=arr.map(([k,v])=>{const h=Math.abs(v)/mx*100,bar=`<i style="height:${h}%;background:${v>=0?'var(--up)':'var(--dn)'}"></i>`;return`<div title="${k}: ${usd(v)}"><s>${v>0?bar:''}</s><s>${v<0?bar:''}</s></div>`}).join('');
+ $('mnote').textContent=T.mNote(arr.filter(x=>x[1]>0).length,arr.length,usd(Math.max(...arr.map(x=>x[1]))),usd(Math.min(...arr.map(x=>x[1]))));
+ $('mlab').innerHTML=`<span>${arr[0][0]}</span><span>${arr[arr.length-1][0]}</span>`}
+
+function dur(s){const h=s/3600,d=T.dur;return h<1?Math.round(s/60)+' '+d.m:h<48?fmt(h,h<10?1:0)+' '+d.h:fmt(h/24,1)+' '+d.d}
+function table(){const Tr=R.full.trades,rows=[],th=T.th;for(let k=Tr.length-1;k>=Math.max(0,Tr.length-shown);k--){const t=Tr[k];
+ rows.push(`<tr data-tr="${k}"><td data-l="${th[0]}">${dt(t.t0,true)}</td><td data-l="${th[1]}" class="${t.dir>0?'up':'dn'}">${t.dir>0?T.buy:T.sell}</td><td data-l="${th[2]}" class="r">${fmt(t.entry)}</td><td data-l="${th[3]}" class="r">${fmt(t.exit)}</td><td data-l="${th[4]}">${dur(t.t1-t.t0+TFS[P.tf])}</td><td data-l="${th[5]}">${esc(T.why[t.why]||t.why)}</td><td data-l="${th[6]}" class="r ${cls(t.pnl)}"><b>${usd(t.pnl)}</b> (${pct(t.pct)})</td></tr>`)}
+ $('tb').innerHTML=rows.join('')||`<tr><td colspan="7">${T.noTr}</td></tr>`;
+ $('more').hidden=shown>=Tr.length;$('tcount').textContent=T.tcount(Tr.length)}
+
+// ---- parametrų paieška
+async function optimize(){
+ if(!R)return;const S=R.S,cut=R.cut,st=P.strat,btn=$('opt');
+ const G={ema:[[5,13],[9,21],[12,26],[20,50],[9,50],[50,100]].map(([fast,slow])=>({fast,slow})),
+  rsi:[2,3,7,14].flatMap(len=>[10,20,25,30].map(lo=>({len,lo,hi:100-lo}))),
+  don:[10,20,40,60,100].map(len=>({len})),bb:[20,30,40,50,70].flatMap(len=>[2,2.5,3].map(k=>({len,k})))}[st];
+ const combos=[];for(const g of G)for(const tr of[0,200])for(const sl of[1.5,2,2.5,3])for(const tp of[0,2,3])combos.push({g,tr,sl,tp});
+ btn.disabled=true;$('prog').hidden=false;let best=null;
+ for(let k=0;k<combos.length;k++){const{g,tr,sl,tp}=combos[k],p={...params(),...g,trendLen:tr,sl,tp,stopMode:'atr'};
+  const s=E.backtest(S,E.signals(S,st,p),p,0,cut).stats;if(s.n>=20&&(!best||s.ret>best.s.ret))best={s,c:combos[k]};
+  if(k%6===5){$('prog').firstChild.style.width=(k/combos.length*100)+'%';$('optMsg').textContent=T.optRun(k+1,combos.length);await new Promise(r=>setTimeout(r))}}
+ btn.disabled=false;$('prog').hidden=true;
+ if(!best){$('optMsg').textContent=T.optNone;return}
+ const{g,tr,sl,tp}=best.c;P.sp[st]={...P.sp[st],...g};P.trendOn=tr>0;if(tr)P.trendLen=tr;P.sl=sl;P.tp=tp;P.stopMode='atr';P.preset=-1;syncUI();compute();
+ const te=R.te.stats.ret;$('optMsg').innerHTML=T.optRes(`<b class="${cls(best.s.ret)}">${pct(best.s.ret)}</b>`,`<b class="${cls(te)}">${pct(te)}</b>`)+(te<0?T.optOver:'')}
+
+// ---- pradžia
+const h=window.claude?.hot;h?.snapshot?.(()=>({P,V,lang}));
+function start(d){if(d&&d.P&&TFS[d.P.tf]){P=d.P;V=d.V||V;if(L[d.lang])lang=d.lang}applyLang();load(!(d&&d.V))}
+h?.ready?h.ready(start):start(h?.data);
+}</script>
+<!-- Lankytojų skaičiavimas: tas pats GoatCounter kaip Žvyrkelyje, puslapis rodomas kaip „btc-testeris“ -->
+<script>window.goatcounter={path:function(){return 'btc-testeris'},title:'BTC strategijų testeris'}</script>
+<script data-goatcounter="https://zvyrkelis.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
