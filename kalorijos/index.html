@@ -285,7 +285,7 @@ const get=(k,d=null)=>{try{const v=JSON.parse(localStorage.getItem(P+k));return 
 const set=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){toast('Nepavyko išsaugoti – atmintis pilna?',1)}};
 const DEF_EP='https://api.anthropic.com/v1/messages';
 /* Nemokamo režimo tarpinis serveris (Cloudflare Worker). Įrašyk jo adresą po įdiegimo. */
-const PROXY='';
+const PROXY='https://kalorijos-api.andriux29.workers.dev';
 
 let profile=get('profile'),favs=get('favs',[]),weights=get('weights',[]),day=get('day-'+today(),{meals:[]});
 let S=get('settings',{key:'',model:'claude-sonnet-5-5',ep:''});
