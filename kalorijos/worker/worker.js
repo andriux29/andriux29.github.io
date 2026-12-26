@@ -1,15 +1,19 @@
 /*
   Kalorijos iš nuotraukos – tarpinis serveris (Cloudflare Worker)
-  Laiko tavo Anthropic API raktą serveryje, kad naudotojams jo nereikėtų,
-  ir riboja nemokamų skaičiavimų skaičių per dieną vienam naudotojui (IP adresui).
+  Pagal nutylėjimą naudoja NEMOKAMĄ Cloudflare Workers AI (Llama 4 Scout su vaizdo atpažinimu).
+  Jei nustatysi PROVIDER=claude ir turėsi Anthropic kreditų, naudos tikslesnį Claude.
+  Riboja nemokamų skaičiavimų skaičių per dieną vienam naudotojui (IP adresui).
 
-  Reikalingi nustatymai Cloudflare skydelyje (Worker → Settings → Variables and Secrets / Bindings):
-    ANTHROPIC_API_KEY  – Secret: tavo Anthropic API raktas (sk-ant-…)
+  Nustatymai Cloudflare skydelyje (Worker → Settings):
+    AI                 – Workers AI binding (privalomas nemokamam režimui)
+    LIMITS             – KV namespace binding: limitų skaitikliai
     DAILY_LIMIT        – Text (nebūtina): skaičiavimų per dieną vienam naudotojui, numatyta 10
-    LIMITS             – KV namespace binding: limitų skaitikliai (be jo limitas neveikia!)
+    PROVIDER           – Text (nebūtina): "cloudflare" (numatyta) arba "claude"
+    ANTHROPIC_API_KEY  – Secret (tik jei PROVIDER=claude)
 */
 const ALLOWED_ORIGINS = ['https://andriux29.github.io'];
-const MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
+const CF_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
+const CLAUDE_MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
 const MAX_BYTES = 3_000_000;
 
 export default {
@@ -20,7 +24,7 @@ export default {
       'Access-Control-Allow-Origin': allowed ? origin : ALLOWED_ORIGINS[0],
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'content-type, anthropic-version',
-      'Access-Control-Expose-Headers': 'x-remaining, x-limit',
+      'Access-Control-Expose-Headers': 'x-remaining, x-limit, x-provider',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin',
     };
@@ -30,7 +34,6 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json({ error: { message: 'Leidžiamas tik POST' } }, 405);
     if (!allowed) return json({ error: { message: 'Neleistinas šaltinis' } }, 403);
-    if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Serveryje nenustatytas API raktas' } }, 500);
     if (Number(req.headers.get('content-length') || 0) > MAX_BYTES)
       return json({ error: { message: 'Per didelė nuotrauka' } }, 413);
 
@@ -48,22 +51,56 @@ export default {
           { 'x-remaining': '0', 'x-limit': String(limit) });
     }
 
-    const model = MODELS.includes(body.model) ? body.model : MODELS[0];
-    const messages = Array.isArray(body.messages) ? body.messages.slice(0, 1) : [];
-    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model, max_tokens: Math.min(Number(body.max_tokens) || 1500, 1500), messages }),
-    });
+    const msg = Array.isArray(body.messages) && body.messages[0] ? body.messages[0] : { content: '' };
+    const parts = Array.isArray(msg.content) ? msg.content : [{ type: 'text', text: String(msg.content || '') }];
+    const maxTokens = Math.min(Number(body.max_tokens) || 1500, 1500);
+    const useClaude = env.PROVIDER === 'claude' && env.ANTHROPIC_API_KEY;
 
-    if (upstream.ok && env.LIMITS) {
+    let status = 200, out, provider;
+    if (useClaude) {
+      provider = 'claude';
+      const model = CLAUDE_MODELS.includes(body.model) ? body.model : CLAUDE_MODELS[0];
+      const up = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: parts }] }),
+      });
+      status = up.status;
+      out = await up.text();
+    } else {
+      provider = 'cloudflare';
+      if (!env.AI) return json({ error: { message: 'Serveryje neįjungtas Workers AI' } }, 500);
+      const content = [];
+      for (const p of parts) {
+        if (p.type === 'text') content.push({ type: 'text', text: String(p.text || '') });
+        else if (p.type === 'image' && p.source && p.source.data)
+          content.push({ type: 'image_url', image_url: { url: 'data:' + (p.source.media_type || 'image/jpeg') + ';base64,' + p.source.data } });
+      }
+      try {
+        const r = await env.AI.run(CF_MODEL, {
+          messages: [
+            { role: 'system', content: 'You are a precise nutrition expert. Follow the output format exactly. Write all names and comments in Lithuanian.' },
+            { role: 'user', content },
+          ],
+          max_tokens: maxTokens,
+          temperature: 0.2,
+        });
+        let text = r && r.response;
+        if (text && typeof text === 'object') text = JSON.stringify(text);
+        out = JSON.stringify({ content: [{ type: 'text', text: String(text || '') }] });
+      } catch (e) {
+        const m = String(e && e.message || e);
+        if (/4006|neuron|daily free allocation|quota/i.test(m))
+          return json({ error: { type: 'global_limit', message: 'Šiandienos bendras nemokamas limitas išnaudotas' } }, 429);
+        return json({ error: { message: 'AI klaida: ' + m.slice(0, 200) } }, 502);
+      }
+    }
+
+    if (status === 200 && env.LIMITS) {
       used++;
       await env.LIMITS.put(key, String(used), { expirationTtl: 172800 });
     }
     const extra = env.LIMITS ? { 'x-remaining': String(Math.max(0, limit - used)), 'x-limit': String(limit) } : {};
-    return new Response(await upstream.text(), {
-      status: upstream.status,
-      headers: { ...cors, 'content-type': 'application/json', ...extra },
-    });
+    return new Response(out, { status, headers: { ...cors, 'content-type': 'application/json', 'x-provider': provider, ...extra } });
   },
 };

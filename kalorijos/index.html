@@ -399,7 +399,7 @@ if(SR){$('mic').hidden=false;
 }
 
 /* ---------- AI ---------- */
-const RULES=`Gerai pažįsti lietuvišką virtuvę, jos įprastus receptus ir porcijas: cepelinai (su mėsa ar varške, spirgučių ar grietinės padažas), šaltibarščiai, kibinai, varškėtukai, kugelis, vėdarai, balandėliai, bulviniai blynai, kepta duona, šakotis, tinginys, skilandis, juoda ruginė duona, kefyras, varškės sūreliai. Atpažink ir Lietuvos parduotuvėse (Maxima, Iki, Rimi, Lidl, Norfa) parduodamus produktus bei prekių ženklus (pvz. Rokiškio, Dvaro, Žemaitijos, Magija, Rūta). Jei matai pakuotę ar maistingumo etiketę, naudok jos duomenis. Įskaityk matomą ar paminėtą aliejų, sviestą, padažus ir gėrimus.`;
+const RULES=`Gerai pažįsti lietuvišką virtuvę, jos įprastus receptus ir porcijas: cepelinai (su mėsa ar varške, spirgučių ar grietinės padažas), šaltibarščiai, kibinai, varškėtukai, kugelis, vėdarai, balandėliai, bulviniai blynai, kepta duona, šakotis, tinginys, skilandis, juoda ruginė duona, kefyras, varškės sūreliai. Atpažink ir Lietuvos parduotuvėse (Maxima, Iki, Rimi, Lidl, Norfa) parduodamus produktus bei prekių ženklus (pvz. Rokiškio, Dvaro, Žemaitijos, Magija, Rūta). Jei matai pakuotę ar maistingumo etiketę, naudok jos duomenis. Orientacinės vertės: cepelinas su mėsa 1 vnt ~250 g ~350 kcal; spirgučių su grietine padažas porcijai ~60 g ~200 kcal; šaltibarščiai 300 ml ~180 kcal, virtos bulvės 200 g ~170 kcal; kibinas su mėsa ~150 g ~420 kcal; varškėtukas 1 vnt ~70 g ~150 kcal; kugelis 250 g ~400 kcal; vėdarai 1 vnt ~200 g ~450 kcal; balandėlis 1 vnt ~150 g ~200 kcal; bulvinis blynas 1 vnt ~80 g ~150 kcal; kepta duona su česnaku 100 g ~450 kcal; juodos ruginės duonos riekė 30 g ~75 kcal; sviestas 10 g ~75 kcal; grietinė 30% 1 šaukštas ~45 kcal; kefyras 2,5% 100 ml ~50 kcal; glaistytas varškės sūrelis 45 g ~180 kcal. Neįvertink porcijų per mažai. Įskaityk matomą ar paminėtą aliejų, sviestą, padažus ir gėrimus.`;
 const FORMAT=`Atsakyk TIK galiojančiu JSON, be jokio kito teksto:
 {"dish":"trumpas viso valgio pavadinimas lietuviškai","items":[{"name":"produktas lietuviškai","grams":skaičius,"kcal":skaičius,"protein":gramai,"carbs":gramai,"fat":gramai}],"confidence":"aukštas|vidutinis|žemas","comment":"vienas trumpas sakinys lietuviškai: kas labiausiai lemia paklaidą"}
 Jei maisto nėra, grąžink "items":[] ir paaiškinimą "comment".`;
@@ -410,12 +410,13 @@ async function ask(prompt,img){
   if(S.key){h['x-api-key']=S.key;h['anthropic-dangerous-direct-browser-access']='true'}
   let r;try{r=await fetch(ep,{method:'POST',headers:h,body:JSON.stringify({model:S.model,max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:'net'}}
   const rem=r.headers.get('x-remaining');
-  if(!r.ok){let m='',t='';try{const e=(await r.json()).error;m=e.message;t=e.type}catch(e){}throw{code:t==='daily_limit'?'limit':r.status,message:m}}
+  if(!r.ok){let m='',t='';try{const e=(await r.json()).error;m=e.message;t=e.type}catch(e){}throw{code:t==='daily_limit'?'limit':t==='global_limit'?'glimit':r.status,message:m}}
   if(viaProxy&&rem!==null&&rem!=='')lastRem=Number(rem);
   const j=await r.json();return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
 }
 function errText(e){
   if(e.code==='nokey')return'Įvesk API raktą skiltyje „Profilis“.';
+  if(e.code==='glimit')return'Šiandien nemokamas limitas visiems naudotojams išnaudotas. Pabandyk rytoj arba įvesk savo API raktą profilyje.';
   if(e.code==='limit')return'Šiandienos nemokami skaičiavimai baigėsi. Grįžk rytoj arba įvesk savo API raktą profilyje.';
   if(e.code==='net')return'Nėra ryšio su internetu.';
   if(e.message&&/credit balance/i.test(e.message))return S.key?'Tavo API sąskaitoje baigėsi kreditas.':'Paslauga laikinai nepasiekiama. Pabandyk vėliau.';
