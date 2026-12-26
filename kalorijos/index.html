@@ -99,6 +99,7 @@ td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td input{width:72px;padding:7px 8px;border-radius:10px;text-align:right}
 .pill{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);margin-top:12px}
+.dbt{display:block;font-size:12px;color:var(--p);font-weight:700;margin-top:2px}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}
 .bars{display:flex;gap:4px;height:180px;align-items:flex-end;position:relative;margin-top:6px}
 .bars>div:not(.tl){flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:11px;color:var(--mut);font-weight:600}
@@ -399,10 +400,21 @@ if(SR){$('mic').hidden=false;
 }
 
 /* ---------- AI ---------- */
-const RULES=`Gerai pažįsti lietuvišką virtuvę, jos įprastus receptus ir porcijas: cepelinai (su mėsa ar varške, spirgučių ar grietinės padažas), šaltibarščiai, kibinai, varškėtukai, kugelis, vėdarai, balandėliai, bulviniai blynai, kepta duona, šakotis, tinginys, skilandis, juoda ruginė duona, kefyras, varškės sūreliai. Atpažink ir Lietuvos parduotuvėse (Maxima, Iki, Rimi, Lidl, Norfa) parduodamus produktus bei prekių ženklus (pvz. Rokiškio, Dvaro, Žemaitijos, Magija, Rūta). Jei matai pakuotę ar maistingumo etiketę, naudok jos duomenis. Orientacinės vertės: cepelinas su mėsa 1 vnt ~250 g ~350 kcal; spirgučių su grietine padažas porcijai ~60 g ~200 kcal; šaltibarščiai 300 ml ~180 kcal, virtos bulvės 200 g ~170 kcal; kibinas su mėsa ~150 g ~420 kcal; varškėtukas 1 vnt ~70 g ~150 kcal; kugelis 250 g ~400 kcal; vėdarai 1 vnt ~200 g ~450 kcal; balandėlis 1 vnt ~150 g ~200 kcal; bulvinis blynas 1 vnt ~80 g ~150 kcal; kepta duona su česnaku 100 g ~450 kcal; juodos ruginės duonos riekė 30 g ~75 kcal; sviestas 10 g ~75 kcal; grietinė 30% 1 šaukštas ~45 kcal; kefyras 2,5% 100 ml ~50 kcal; glaistytas varškės sūrelis 45 g ~180 kcal. Neįvertink porcijų per mažai. Įskaityk matomą ar paminėtą aliejų, sviestą, padažus ir gėrimus.`;
+const RULES=`Gerai pažįsti lietuvišką virtuvę, jos įprastus receptus ir porcijas: cepelinai (su mėsa ar varške, spirgučių ar grietinės padažas), šaltibarščiai, kibinai, varškėtukai, kugelis, vėdarai, balandėliai, bulviniai blynai, kepta duona, šakotis, tinginys, skilandis, juoda ruginė duona, kefyras, varškės sūreliai. Atpažink ir Lietuvos parduotuvėse (Maxima, Iki, Rimi, Lidl, Norfa) parduodamus produktus bei prekių ženklus (pvz. Rokiškio, Dvaro, Žemaitijos, Magija, Rūta). Jei matai pakuotę ar maistingumo etiketę, naudok jos duomenis. Neįvertink porcijų per mažai. Įskaityk matomą ar paminėtą aliejų, sviestą, padažus ir gėrimus.`;
 const FORMAT=`Atsakyk TIK galiojančiu JSON, be jokio kito teksto:
-{"dish":"trumpas viso valgio pavadinimas lietuviškai","items":[{"name":"produktas lietuviškai","grams":skaičius,"kcal":skaičius,"protein":gramai,"carbs":gramai,"fat":gramai}],"confidence":"aukštas|vidutinis|žemas","comment":"vienas trumpas sakinys lietuviškai: kas labiausiai lemia paklaidą"}
+{"dish":"trumpas viso valgio pavadinimas lietuviškai","items":[{"name":"produktas lietuviškai","ref":"id iš žinomų produktų sąrašo arba null","grams":skaičius,"kcal":skaičius,"protein":gramai,"carbs":gramai,"fat":gramai}],"confidence":"aukštas|vidutinis|žemas","comment":"vienas trumpas sakinys lietuviškai: kas labiausiai lemia paklaidą"}
 Jei maisto nėra, grąžink "items":[] ir paaiškinimą "comment".`;
+let DB=[],DBI={};
+fetch('maistas.json').then(r=>r.json()).then(d=>{DB=d;d.forEach(x=>DBI[x.id]=x)}).catch(()=>{});
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function dbList(){return DB.length?`\nŽinomų produktų sąrašas (id:įprasta porcija gramais): ${DB.map(d=>d.id+':'+d.port).join(', ')}.\nJei produktas atitinka sąrašo įrašą, lauke "ref" būtinai nurodyk to įrašo id (pvz. "cepelinai-mesa"), o "grams" – realų suvalgytą kiekį gramais (pvz. 2 cepelinai = 500). Jei neatitinka – "ref":null ir pats apskaičiuok kcal bei makroelementus.`:''}
+function findDb(it){
+  if(it.ref&&DBI[it.ref])return DBI[it.ref];
+  const nm=' '+norm(it.name)+' ';if(nm.trim().length<3)return null;
+  let best=null,bl=0;
+  for(const d of DB)for(const a of [d.n.replace(/\s*\(.*\)/,''),...d.a]){const na=norm(a);if(na.length>=3&&nm.includes(' '+na+' ')&&na.length>bl){best=d;bl=na.length}}
+  return best;
+}
 async function ask(prompt,img){
   const ep=S.ep||(S.key?DEF_EP:PROXY);if(!ep)throw{code:'nokey'};const viaProxy=!S.key;
   const content=[];if(img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}});content.push({type:'text',text:prompt});
@@ -430,14 +442,14 @@ function errText(e){
 $('go').onclick=async()=>{
   let prompt,img=null;
   if(mode==='ph'){if(!blob64)return;const n=$('note').value.trim();img=blob64;
-    prompt=`Tu esi patyręs mitybos specialistas. Nuotraukoje yra maistas. Atpažink kiekvieną matomą patiekalą, garnyrą, padažą ar gėrimą atskirai ir įvertink porcijos svorį gramais pagal lėkštės, įrankių, rankų ir pakuočių dydį. ${RULES}${n?`\nVartotojo pastaba: "${n}"`:''}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.\n${FORMAT}`}
+    prompt=`Tu esi patyręs mitybos specialistas. Nuotraukoje yra maistas. Atpažink kiekvieną matomą patiekalą, garnyrą, padažą ar gėrimą atskirai ir įvertink porcijos svorį gramais pagal lėkštės, įrankių, rankų ir pakuočių dydį. ${RULES}${n?`\nVartotojo pastaba: "${n}"`:''}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.${dbList()}\n${FORMAT}`}
   else{const t=$('txt').value.trim();if(!t)return;
-    prompt=`Tu esi patyręs mitybos specialistas. Vartotojas aprašė, ką suvalgė: "${t}". Išskaidyk į atskirus produktus. Jei kiekis nenurodytas, imk įprastą vieno žmogaus porciją Lietuvoje. ${RULES}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.\n${FORMAT}`}
+    prompt=`Tu esi patyręs mitybos specialistas. Vartotojas aprašė, ką suvalgė: "${t}". Išskaidyk į atskirus produktus. Jei kiekis nenurodytas, imk įprastą vieno žmogaus porciją Lietuvoje. ${RULES}\nApskaičiuok energinę vertę ir makroelementus pagal patikimas maistingumo duomenų bazes.${dbList()}\n${FORMAT}`}
   $('pv').classList.add('busy');$('go').disabled=true;$('go').textContent='Skaičiuojama…';
   try{
     const t=await ask(prompt,img);const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     meta={dish:String(j.dish||''),confidence:String(j.confidence||''),comment:String(j.comment||'')};
-    items=(Array.isArray(j.items)?j.items:[]).map(it=>{const g=Math.max(1,Number(it.grams)||100);return{name:String(it.name||'Produktas'),g,k:(Number(it.kcal)||0)/g,p:(Number(it.protein)||0)/g,c:(Number(it.carbs)||0)/g,f:(Number(it.fat)||0)/g}});
+    items=(Array.isArray(j.items)?j.items:[]).map(it=>{const d=findDb(it);if(d){const g=Number(it.grams)>0?Number(it.grams):d.port;return{name:String(it.name||d.n),g,k:d.k/100,p:d.p/100,c:d.c/100,f:d.f/100,db:d.n}}const g=Math.max(1,Number(it.grams)||100);return{name:String(it.name||'Produktas'),g,k:(Number(it.kcal)||0)/g,p:(Number(it.protein)||0)/g,c:(Number(it.carbs)||0)/g,f:(Number(it.fat)||0)/g}});
     renderRes();if(!items.length)toast(meta.comment||'Maisto neatpažinta.',1);else if(lastRem!==null)toast('Šiandien liko nemokamų skaičiavimų: '+lastRem);
     $('resC').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){toast(e&&e.code!==undefined?errText(e):'Nepavyko perskaityti atsakymo. Pabandyk dar kartą.',1);if(e&&e.code==='nokey')go('prof')}
@@ -448,8 +460,9 @@ function nums(){const t=tot();$('kcal').textContent=fmt(t.k);$('tP').textContent
 function renderRes(){
   $('resC').hidden=false;$('dish').textContent=meta.dish||'Rezultatas';nums();
   $('items').innerHTML=items.length?'<table><thead><tr><th>Produktas</th><th class="n">Gramai</th><th class="n">kcal</th><th></th></tr></thead><tbody>'+
-    items.map((i,n)=>`<tr><td>${esc(i.name)}</td><td class="n"><input type="number" inputmode="numeric" min="0" step="5" value="${r0(i.g)}" data-i="${n}" aria-label="Gramai: ${esc(i.name)}"></td><td class="n" id="k${n}">${fmt(i.k*i.g)}</td><td class="n"><button class="ic" type="button" data-x="${n}" aria-label="Pašalinti ${esc(i.name)}" style="margin-left:8px"><svg><use href="#i-x"/></svg></button></td></tr>`).join('')+'</tbody></table>':'<p class="empty">Produktų neatpažinta.</p>';
-  $('extra').innerHTML=(meta.confidence?`<span class="pill">Tikslumas: ${esc(meta.confidence)}</span>`:'')+(meta.comment?`<p class="note">${esc(meta.comment)}</p>`:'');
+    items.map((i,n)=>`<tr><td>${esc(i.name)}${i.db?`<small class="dbt">pagal duomenų bazę: ${esc(i.db)}</small>`:''}</td><td class="n"><input type="number" inputmode="numeric" min="0" step="5" value="${r0(i.g)}" data-i="${n}" aria-label="Gramai: ${esc(i.name)}"></td><td class="n" id="k${n}">${fmt(i.k*i.g)}</td><td class="n"><button class="ic" type="button" data-x="${n}" aria-label="Pašalinti ${esc(i.name)}" style="margin-left:8px"><svg><use href="#i-x"/></svg></button></td></tr>`).join('')+'</tbody></table>':'<p class="empty">Produktų neatpažinta.</p>';
+  const nd=items.filter(i=>i.db).length;
+  $('extra').innerHTML=(items.length?`<p class="note">${nd} iš ${items.length} produktų kalorijos paimtos iš patikrintos duomenų bazės${nd<items.length?', kiti įvertinti AI':''}.</p>`:'')+(meta.confidence?`<span class="pill">Tikslumas: ${esc(meta.confidence)}</span>`:'')+(meta.comment?`<p class="note">${esc(meta.comment)}</p>`:'');
   $('save').disabled=!items.length;
 }
 $('items').addEventListener('input',e=>{const n=e.target.dataset.i;if(n==null)return;items[n].g=Math.max(0,Number(e.target.value)||0);$('k'+n).textContent=fmt(items[n].k*items[n].g);nums()});
