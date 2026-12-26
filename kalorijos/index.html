@@ -302,7 +302,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
       <p class="txt" style="margin-bottom:12px">Žinai, kam praverstų? Nusiųsk nuorodą draugui.</p>
       <button class="btn dark" type="button" id="share" style="width:100%"><svg><use href="#i-share"/></svg>Pasidalinti programėle</button>
     </div>
-    <div class="card" id="aiCard">
+    <div class="card" id="aiCard" hidden>
       <h2>Dirbtinis intelektas</h2>
       <p class="txt" style="margin-bottom:12px">Maistą atpažįsta dirbtinis intelektas, o kalorijas skaičiuoja patiekalų duomenų bazė. <span id="freeTxt"></span>Tikslesniam atpažinimui gali įvesti savo Claude (Anthropic) API raktą, jį gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
       <div class="form">
@@ -492,8 +492,8 @@ async function ask(prompt,img){
 }
 function errText(e){
   if(e.code==='nokey')return'Įvesk API raktą skiltyje „Profilis“.';
-  if(e.code==='glimit')return'Šiandien nemokamas limitas visiems naudotojams išnaudotas. Pabandyk rytoj arba įvesk savo API raktą profilyje.';
-  if(e.code==='limit')return'Šiandienos nemokami skaičiavimai baigėsi. Grįžk rytoj arba įvesk savo API raktą profilyje.';
+  if(e.code==='glimit')return'Šiandien skaičiavimai iš nuotraukų laikinai išnaudoti. Pabandyk rytoj arba naudok paiešką – ji veikia neribotai.';
+  if(e.code==='limit')return'Šiandienos skaičiavimai iš nuotraukų baigėsi. Grįžk rytoj arba naudok paiešką – ji veikia neribotai.';
   if(e.code==='net')return'Nėra ryšio su internetu.';
   if(e.message&&/credit balance/i.test(e.message))return S.key?'Tavo API sąskaitoje baigėsi kreditas.':'Paslauga laikinai nepasiekiama. Pabandyk vėliau.';
   if(e.code===401)return'Neteisingas API raktas.';
