@@ -1,5 +1,5 @@
 /* Kalorijos – programėlės talpykla (atsidaro ir be ryšio; AI skaičiavimui ryšys reikalingas) */
-const APP='kal-app-v5';
+const APP='kal-app-v6';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png','maistas.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kal-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

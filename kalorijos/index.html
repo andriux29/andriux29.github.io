@@ -17,6 +17,7 @@
 --soft:light-dark(#efece8,#242427);--line:light-dark(#e6e2dd,#2c2c30);
 --acc:#ff4d2e;--accs:light-dark(#ffe6e0,#3a1d17);--p:#2fb36b;--c:#ffb020;--f:#4f7cff;
 --sh:0 1px 2px rgba(20,15,10,.04),0 8px 24px -12px rgba(20,15,10,.18);--r:22px}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -99,6 +100,22 @@ td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td input{width:72px;padding:7px 8px;border-radius:10px;text-align:right}
 .pill{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);margin-top:12px}
+.hdr{display:flex;align-items:center;gap:10px}
+.streak{font-size:13px;font-weight:800;background:var(--accs);color:var(--acc);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.water{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.water button{border:0;background:var(--soft);border-radius:12px;height:52px;cursor:pointer;display:grid;place-items:center;color:var(--mut);padding:0}
+.water button svg{width:22px;height:22px}
+.water button.on{background:#d8ecff;color:#2b7de9}
+@media(prefers-color-scheme:dark){.water button.on{background:#14304f;color:#6fb1ff}}
+:root[data-theme=dark] .water button.on{background:#14304f;color:#6fb1ff}
+.qr li{cursor:pointer}
+.qr .t small{display:block}
+.add{border:0;background:var(--acc);color:#fff;width:38px;height:38px;border-radius:12px;font:800 22px/1 Manrope,sans-serif;cursor:pointer;flex:none}
+.cof{background:#ffdd00!important;color:#16130f!important;text-decoration:none}
+a.btn{text-decoration:none}
+.mini{display:flex;align-items:center;gap:12px;border:0;width:100%;text-align:left;font:600 15px Manrope,sans-serif;color:var(--ink);cursor:pointer}
+.mini b{margin-left:auto;color:var(--acc);white-space:nowrap}
+.mini svg{width:26px;height:26px;flex:none;color:#c8a400}
 .dbt{display:block;font-size:12px;color:var(--p);font-weight:700;margin-top:2px}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}
 .bars{display:flex;gap:4px;height:180px;align-items:flex-end;position:relative;margin-top:6px}
@@ -142,13 +159,17 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
   <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1.6 17.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M6.6 9h10.8" /></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12 3v2.5"/></symbol>
+  <symbol id="i-bc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M7 6v12M10.5 6v12M13 6v12M16.5 6v12M20 6v12"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/></symbol>
   <symbol id="i-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></symbol>
 </svg>
 
 <div class="app">
   <header class="hd">
     <div><small id="date"></small><h1 id="ttl">Šiandien</h1></div>
-    <img class="logo" src="icon-192.png" alt="">
+    <div class="hdr"><span class="streak" id="streak" hidden></span><img class="logo" src="icon-192.png" alt=""></div>
   </header>
 
   <!-- ===== ŠIANDIEN ===== -->
@@ -171,12 +192,14 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
     </div>
     <div class="card"><h2>Valgiai <span id="dayT">0 kcal</span></h2><div id="meals"></div></div>
     <div class="card"><h2>Dažni valgiai <span>vienu paspaudimu</span></h2><div class="hs" id="favs"></div></div>
+    <div class="card"><h2>Vanduo <span id="wTxt">0 / 2 l</span></h2><div class="water" id="water"></div></div>
+    <button class="card mini" type="button" id="supMini"><svg><use href="#i-cup"/></svg>Patinka programėlė?<b>Paremk kūrėją</b></button>
   </section>
 
   <!-- ===== PRIDĖTI ===== -->
   <section class="view" id="v-add">
     <div class="card" style="display:grid;gap:14px">
-      <div class="seg"><button type="button" id="mPh" aria-pressed="true">Nuotrauka</button><button type="button" id="mTx" aria-pressed="false">Tekstu ar balsu</button></div>
+      <div class="seg"><button type="button" id="mPh" aria-pressed="true">Foto</button><button type="button" id="mTx" aria-pressed="false">Tekstas</button><button type="button" id="mDb" aria-pressed="false">Paieška</button><button type="button" id="mBc" aria-pressed="false">Kodas</button></div>
       <div id="pPh" style="display:grid;gap:12px">
         <button class="pv" id="pv" type="button" aria-label="Pasirinkti nuotrauką">
           <img id="photo" alt="Maisto nuotrauka"><span class="hi"><svg><use href="#i-cam"/></svg><b>Nufotografuok lėkštę</b>arba pakuotės maistingumo etiketę</span><span class="scan"></span>
@@ -189,6 +212,18 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
         <button class="btn" type="button" id="mic" hidden><svg><use href="#i-mic"/></svg><span>Diktuoti</span></button>
         <p class="lab">Lietuviška klasika:</p>
         <div class="chips" id="chips"></div>
+      </div>
+      <div id="pDb" style="display:none;gap:12px">
+        <input id="q" type="search" placeholder="Ieškok: cepelinai, pica, kefyras…" autocomplete="off" aria-label="Ieškoti patiekalo">
+        <p class="lab" id="qInfo"></p>
+        <ul class="ml qr" id="qres"></ul>
+        <details><summary>Greitas įrašas – tik kalorijos</summary><div class="row" style="margin-top:8px"><input id="qkN" placeholder="Pavadinimas" style="flex:2 1 140px"><input id="qkK" type="number" inputmode="numeric" placeholder="kcal" style="flex:1 1 80px"><button class="btn dark" id="qkAdd" type="button" style="flex:0 0 auto">Pridėti</button></div></details>
+      </div>
+      <div id="pBc" style="display:none;gap:12px">
+        <button class="btn dark" id="bcScan" type="button"><svg><use href="#i-bc"/></svg>Nufotografuoti brūkšninį kodą</button>
+        <div class="row"><input id="bcIn" inputmode="numeric" placeholder="arba įvesk kodą, pvz. 4770…" style="flex:2 1 160px" aria-label="Brūkšninis kodas"><button class="btn" id="bcGo" type="button" style="flex:0 0 auto">Ieškoti</button></div>
+        <p class="txt">Parduotuvės prekių maistingumas iš atviros pasaulinės <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> bazės.</p>
+        <input type="file" id="bcFile" accept="image/*" capture="environment" hidden>
       </div>
       <p class="lab">Valgymas</p>
       <div class="chips" id="mtype"></div>
@@ -239,9 +274,28 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);p
       </form>
       <div class="res" id="gRes" hidden></div>
     </div>
+    <div class="card" id="supCard">
+      <h2>Paremk kūrėją</h2>
+      <p class="txt" style="margin-bottom:12px">Programėlė nemokama ir be reklamų. Jei ji tau padeda, gali nupirkti kūrėjui kavos – tai padeda programėlę tobulinti ir išlaikyti nemokamą.</p>
+      <a class="btn cof" href="https://revolut.me/andriustuz" target="_blank" rel="noopener" style="width:100%"><svg><use href="#i-cup"/></svg>Nupirk kūrėjui kavos</a>
+      <p class="txt" style="margin-top:8px;text-align:center">Revolut: revolut.me/andriustuz</p>
+    </div>
+    <div class="card">
+      <h2>Parašyk kūrėjui</h2>
+      <p class="txt" style="margin-bottom:12px">Pasiūlymai, pastebėtos klaidos, trūkstami patiekalai – viską perskaitau.</p>
+      <div class="chips" id="fbType" style="margin-bottom:10px"></div>
+      <textarea id="fbTxt" placeholder="Parašyk savo mintį…"></textarea>
+      <a class="btn pri" id="fbSend" href="mailto:andriux29@gmail.com" style="width:100%;margin-top:10px">Siųsti laišką</a>
+      <p class="txt" style="margin-top:8px;text-align:center">El. paštas: andriux29@gmail.com</p>
+    </div>
+    <div class="card">
+      <h2>Pasidalink</h2>
+      <p class="txt" style="margin-bottom:12px">Žinai, kam praverstų? Nusiųsk nuorodą draugui.</p>
+      <button class="btn dark" type="button" id="share" style="width:100%"><svg><use href="#i-share"/></svg>Pasidalinti programėle</button>
+    </div>
     <div class="card" id="aiCard">
       <h2>Dirbtinis intelektas</h2>
-      <p class="txt" style="margin-bottom:12px">Maistą atpažįsta Claude. <span id="freeTxt"></span>Savo Anthropic API raktą gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
+      <p class="txt" style="margin-bottom:12px">Maistą atpažįsta dirbtinis intelektas, o kalorijas skaičiuoja patiekalų duomenų bazė. <span id="freeTxt"></span>Tikslesniam atpažinimui gali įvesti savo Claude (Anthropic) API raktą, jį gausi <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Raktas saugomas tik šiame įrenginyje ir siunčiamas tiesiai į Anthropic.</p>
       <div class="form">
         <label class="full">API raktas<input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
         <label class="full">Modelis<select id="sModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – tiksliausias</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – greičiausias ir pigiausias</option></select></label>
@@ -352,7 +406,7 @@ $('banners').addEventListener('click',e=>{const b=e.target.closest('[data-go]');
 $('meals').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const m=day.meals.splice(Number(b.dataset.d),1)[0];saveDay();renderHome();toast('Pašalinta: '+m.n)});
 $('favs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=favs[Number(b.dataset.f)];if(!f)return;
   addMeal({id:Date.now(),t:nowT(),type:mtype||autoType(),n:f.n,k:f.k,p:f.p,c:f.c,f:f.f});toast('Įrašyta: '+f.n)});
-function saveDay(){set('day-'+today(),day)}
+function saveDay(){set('day-'+today(),day);renderStreak()}
 function addMeal(m){
   if(get('dayKey')!==today()){day=get('day-'+today(),{meals:[]});set('dayKey',today())}
   day.meals.push(m);saveDay();
@@ -362,8 +416,8 @@ function addMeal(m){
 }
 
 /* ---------- add ---------- */
-function setMode(m){mode=m;$('mPh').setAttribute('aria-pressed',m==='ph');$('mTx').setAttribute('aria-pressed',m==='tx');$('pPh').style.display=m==='ph'?'grid':'none';$('pTx').style.display=m==='tx'?'grid':'none';canGo()}
-$('mPh').onclick=()=>setMode('ph');$('mTx').onclick=()=>setMode('tx');
+function setMode(m){mode=m;[['ph','mPh','pPh'],['tx','mTx','pTx'],['db','mDb','pDb'],['bc','mBc','pBc']].forEach(([k,b,pn])=>{$(b).setAttribute('aria-pressed',m===k);$(pn).style.display=m===k?'grid':'none'});$('go').hidden=m==='db'||m==='bc';if(m==='db')renderQ();$('pPh').style.display=m==='ph'?'grid':'none';$('pTx').style.display=m==='tx'?'grid':'none';canGo()}
+$('mPh').onclick=()=>setMode('ph');$('mTx').onclick=()=>setMode('tx');$('mDb').onclick=()=>setMode('db');$('mBc').onclick=()=>setMode('bc');
 function canGo(){$('go').disabled=mode==='ph'?!blob64:!$('txt').value.trim()}
 $('txt').addEventListener('input',canGo);
 const autoType=()=>{const h=new Date().getHours();return h<11?'Pusryčiai':h<16?'Pietūs':h<21?'Vakarienė':'Užkandis'};
@@ -407,7 +461,7 @@ Jei maisto nėra, grąžink "items":[] ir paaiškinimą "comment".`;
 let DB=[],DBI={};
 fetch('maistas.json').then(r=>r.json()).then(d=>{DB=d;d.forEach(x=>DBI[x.id]=x)}).catch(()=>{});
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-function dbList(){return DB.length?`\nŽinomų produktų sąrašas (id:įprasta porcija gramais): ${DB.map(d=>d.id+':'+d.port).join(', ')}.\nJei produktas atitinka sąrašo įrašą, lauke "ref" būtinai nurodyk to įrašo id (pvz. "cepelinai-mesa"), o "grams" – realų suvalgytą kiekį gramais (pvz. 2 cepelinai = 500). Jei neatitinka – "ref":null ir pats apskaičiuok kcal bei makroelementus.`:''}
+function dbList(){return DB.length?`\nŽinomų lietuviškų patiekalų sąrašas (id:įprasta porcija gramais): ${DB.filter(d=>d.g==='lt').map(d=>d.id+':'+d.port).join(', ')}.\nJei produktas atitinka sąrašo įrašą, lauke "ref" būtinai nurodyk to įrašo id (pvz. "cepelinai-mesa"), o "grams" – realų suvalgytą kiekį gramais (pvz. 2 cepelinai = 500). Jei neatitinka – "ref":null ir pats apskaičiuok kcal bei makroelementus.`:''}
 function findDb(it){
   if(it.ref&&DBI[it.ref])return DBI[it.ref];
   const nm=' '+norm(it.name)+' ';if(nm.trim().length<3)return null;
@@ -502,8 +556,77 @@ function drawW(){
 }
 const wro=new ResizeObserver(drawW);wro.observe(ws);
 
+/* ---------- manual add: search, quick kcal, barcode ---------- */
+function addItem(it){
+  if(!items.length||!meta||meta.auto)meta={dish:'',confidence:'',comment:'',auto:true};
+  items.push(it);if(meta.auto)meta.dish=items.map(i=>i.name).join(', ');
+  renderRes();toast('Pridėta: '+it.name);
+}
+const dbItem=d=>({name:d.n,g:d.port,k:d.k/100,p:d.p/100,c:d.c/100,f:d.f/100,db:d.n});
+function searchDb(q){
+  const t=norm(q).split(' ').filter(Boolean);if(!t.length)return DB.filter(d=>d.g==='lt').slice(0,15);
+  const res=[];
+  for(const d of DB){const hay=' '+norm(d.n+' '+d.a.join(' '))+' ';if(t.every(w=>hay.includes(' '+w)||hay.includes(w))){const nn=norm(d.n);res.push({d,s:(nn.startsWith(t[0])?0:1)+(d.g==='lt'?0:.5)+nn.length/200})}}
+  return res.sort((a,b)=>a.s-b.s).slice(0,30).map(x=>x.d);
+}
+function renderQ(){
+  const q=$('q').value,l=searchDb(q);
+  $('qInfo').textContent=q.trim()?(l.length?'Rasta: '+l.length:'Nieko nerasta. Pabandyk kitą žodį arba aprašyk tekstu.'):'Populiarūs lietuviški patiekalai ('+DB.length+' patiekalų bazėje):';
+  $('qres').innerHTML=l.map(d=>`<li data-id="${esc(d.id)}"><div class="t"><b>${esc(d.n)}</b><small>${fmt(d.k)} kcal/100 g · porcija ${fmt(d.port)} g = ${fmt(d.k*d.port/100)} kcal</small></div><button class="add" type="button" aria-label="Pridėti ${esc(d.n)}">+</button></li>`).join('');
+}
+$('q').addEventListener('input',renderQ);
+$('qres').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(!li)return;const d=DBI[li.dataset.id];if(d)addItem(dbItem(d))});
+$('qkAdd').onclick=()=>{const k=Number($('qkK').value);if(!(k>0)){$('qkK').focus();return}addItem({name:$('qkN').value.trim()||'Greitas įrašas',g:1,k,p:0,c:0,f:0,quick:1});$('qkK').value='';$('qkN').value=''};
+$('bcScan').onclick=()=>$('bcFile').click();
+$('bcFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!('BarcodeDetector' in window)){toast('Šis telefonas neatpažįsta kodų iš nuotraukos – įvesk skaičius ranka.',1);$('bcIn').focus();return}
+  try{const bmp=await createImageBitmap(f);const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});const r=await det.detect(bmp);
+    if(!r.length){toast('Kodo nuotraukoje nerasta. Fotografuok arčiau ir ryškiau.',1);return}
+    $('bcIn').value=r[0].rawValue;lookupBc(r[0].rawValue)}catch(err){toast('Nepavyko nuskaityti kodo – įvesk ranka.',1)}};
+$('bcGo').onclick=()=>lookupBc($('bcIn').value);
+$('bcIn').addEventListener('keydown',e=>{if(e.key==='Enter')lookupBc($('bcIn').value)});
+async function lookupBc(code){
+  code=String(code||'').replace(/\D/g,'');if(code.length<8){toast('Kodas per trumpas',1);return}
+  $('bcGo').disabled=true;$('bcGo').textContent='Ieškoma…';
+  try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_lt,brands,nutriments,serving_quantity');
+    const j=await r.json();if(j.status!==1||!j.product){toast('Prekė nerasta. Pabandyk paieškoje arba aprašyk tekstu.',1);return}
+    const pr=j.product,n=pr.nutriments||{};let kc=Number(n['energy-kcal_100g']);if(!(kc>=0)&&n.energy_100g)kc=Number(n.energy_100g)/4.184;
+    if(!(kc>=0)){toast('Šiai prekei nėra maistingumo duomenų.',1);return}
+    const nm=(pr.product_name_lt||pr.product_name||'Prekė '+code)+(pr.brands?' ('+String(pr.brands).split(',')[0]+')':'');
+    addItem({name:nm,g:Number(pr.serving_quantity)>0?Number(pr.serving_quantity):100,k:kc/100,p:(Number(n.proteins_100g)||0)/100,c:(Number(n.carbohydrates_100g)||0)/100,f:(Number(n.fat_100g)||0)/100,db:'Open Food Facts'});
+  }catch(e){toast('Nėra ryšio su prekių baze.',1)}
+  finally{$('bcGo').disabled=false;$('bcGo').textContent='Ieškoti'}
+}
+
+/* ---------- water & streak ---------- */
+function renderWater(){
+  const n=get('water-'+today(),0);
+  $('water').innerHTML=Array.from({length:8},(_,i)=>`<button type="button" class="${i<n?'on':''}" data-w="${i}" aria-label="${i+1} stiklinė"><svg><use href="#i-glass"/></svg></button>`).join('');
+  $('wTxt').textContent=(n*0.25).toLocaleString('lt-LT')+' / 2 l';
+}
+$('water').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=Number(b.dataset.w),n=get('water-'+today(),0);const v=i+1===n?i:i+1;set('water-'+today(),v);renderWater();if(v===8)toast('Šaunu! Dienos vandens tikslas pasiektas.')});
+function renderStreak(){
+  let n=0;const d=new Date();if(!day.meals.length)d.setDate(d.getDate()-1);
+  for(let i=0;i<400;i++){const v=get('day-'+ds(d));if(v&&v.meals&&v.meals.length){n++;d.setDate(d.getDate()-1)}else break}
+  $('streak').hidden=n<2;$('streak').textContent='Serija: '+n+' d.';
+}
+
+/* ---------- support, feedback, share ---------- */
+const FB=['Pasiūlymas','Klaida','Trūksta patiekalo','Kita'];let fbType=FB[0];
+function renderFb(){
+  $('fbType').innerHTML=FB.map(t=>`<button type="button" aria-pressed="${t===fbType}">${t}</button>`).join('');
+  const body=$('fbTxt').value.trim()+'\n\n—\nKalorijos iš nuotraukos · '+(navigator.userAgent.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+)/)||[''])[0];
+  $('fbSend').href='mailto:andriux29@gmail.com?subject='+encodeURIComponent('Kalorijos: '+fbType)+'&body='+encodeURIComponent(body);
+}
+$('fbType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fbType=b.textContent;renderFb()});
+$('fbTxt').addEventListener('input',renderFb);
+$('fbSend').addEventListener('click',e=>{if(!$('fbTxt').value.trim()){e.preventDefault();$('fbTxt').focus();toast('Pirma parašyk žinutę',1)}});
+$('supMini').onclick=()=>{go('prof');setTimeout(()=>$('supCard').scrollIntoView({behavior:'smooth',block:'start'}),60)};
+$('share').onclick=async()=>{const url='https://andriux29.github.io/kalorijos/',data={title:'Kalorijos iš nuotraukos',text:'Nufotografuok maistą – programėlė suskaičiuos kalorijas. Nemokama, lietuviškai:',url};
+  try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(url);toast('Nuoroda nukopijuota')}catch(e){if(e&&e.name!=='AbortError')toast(url)}};
+
 /* ---------- settings & data ---------- */
-$('freeTxt').textContent=PROXY?'Kelis kartus per dieną galima skaičiuoti nemokamai, be rakto. Neribotai – su savo raktu. ':'Reikia API rakto. ';
+$('freeTxt').textContent=PROXY?'Iki 10 skaičiavimų per dieną nemokamai, be jokio rakto. ':'Reikia API rakto. ';
 $('sKey').value=S.key;$('sModel').value=S.model;$('sEp').value=S.ep;
 $('sSave').onclick=()=>{S={key:$('sKey').value.trim(),model:$('sModel').value,ep:$('sEp').value.trim()};set('settings',S);renderHome();toast('Nustatymai išsaugoti')};
 $('sTest').onclick=async()=>{$('sSave').click();$('sTest').disabled=true;$('sTest').textContent='Tikrinama…';
@@ -517,8 +640,8 @@ $('wipe').onclick=()=>$('wipeOk').classList.add('on');$('wipeN').onclick=()=>$('
 $('wipeY').onclick=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P)&&k!==P+'settings')ks.push(k)}ks.forEach(k=>localStorage.removeItem(k));location.reload()};
 
 set('dayKey',today());
-fillGoal();renderHome();setMode('ph');
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&get('dayKey')!==today()){set('dayKey',today());day=get('day-'+today(),{meals:[]});renderHome()}});
+fillGoal();renderHome();setMode('ph');renderWater();renderFb();renderStreak();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&get('dayKey')!==today()){set('dayKey',today());day=get('day-'+today(),{meals:[]});renderHome();renderWater();renderStreak()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
