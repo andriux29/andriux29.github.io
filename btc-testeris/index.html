@@ -91,7 +91,7 @@ main{padding:18px max(16px,2vw) 40px;display:grid;gap:22px}
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
 #eq{display:block;width:100%;height:230px;border:1px solid var(--line);border-radius:10px}
-.months{display:flex;align-items:center;gap:3px;height:180px;border:1px solid var(--line);border-radius:10px;padding:8px;position:relative}
+.months{display:flex;align-items:center;gap:clamp(1px,.2vw,3px);height:180px;border:1px solid var(--line);border-radius:10px;padding:8px;position:relative}
 .months div{flex:1;display:flex;flex-direction:column;height:100%}
 .months s{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none}.months s+s{justify-content:flex-start}
 .months i{display:block;width:100%;border-radius:2px;min-height:1px}
@@ -131,6 +131,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
    <p class="small"><span data-i="supNote"></span> revolut.me/andriustuz · andriux29@gmail.com</p></div>
   <svg class="cup" viewBox="0 0 200 170" aria-hidden="true"><ellipse cx="96" cy="158" rx="70" ry="7" fill="#1b120933"/><path d="M40 60h112l-10 84c-2 14-12 20-26 20H76c-14 0-24-6-26-20Z" fill="#fff"/><path d="M152 76c22 0 30 12 30 24 0 16-14 28-36 30l3-14c14-2 21-8 21-16 0-6-5-11-15-11Z" fill="#fff"/><path d="M46 60h106l-2 14H48Z" fill="#6b3d12"/><circle cx="98" cy="114" r="26" fill="#f7931a"/><path d="M92 101v26M100 101v26M89 104h14c5 0 8 3 8 6s-3 6-8 6H89m0 0h15c5 0 8 3 8 6s-3 6-8 6H89" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M76 44c-6-8 6-14 0-24M98 44c-6-8 6-14 0-24M120 44c-6-8 6-14 0-24" fill="none" stroke="#1b120966" stroke-width="4" stroke-linecap="round"/></svg>
  </section>
+ <p class="small"><span data-i="srcT"></span> <a style="color:inherit" href="https://github.com/ff137/bitstamp-btcusd-minute-data">Bitstamp BTC/USD minute data (ff137)</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a style="color:inherit" href="https://www.kaggle.com/datasets/mczielinski/bitcoin-historical-data">Zielak (mczielinski), Bitcoin Historical Data, Kaggle</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 </main>
 
 <style>
@@ -191,13 +192,13 @@ dialog{border:0;padding:0;border-radius:14px;width:min(520px,calc(100vw - 24px))
 <script>{
 const $=i=>document.getElementById(i),E=window.BTE;
 const L={
-lt:{title:'BTC strategijų testeris',install:'Įdiegti telefone',support:'Paremti kūrėją',disclaimer:'Tai istorinis patikrinimas, ne finansinis patarimas. Praeities rezultatai negarantuoja ateities.',
- presets:['Patikrinta · 1 val.','Patikrinta · 15 min','Greitas skalpingas · 5 min','Kaip vaizdo įraše · 25x'],tf:{'5m':'5 min','15m':'15 min','1h':'1 val.'},
+lt:{share:'Dalintis rezultatu',copied:'Rezultatas nukopijuotas. Įklijuokite jį į žinutę ar komentarą.',copyNo:'Nepavyko nukopijuoti. Naršyklė neleidžia.',shareTx:(a,b,st,tf,l,d0,d1,bh)=>`${a} virto ${b}. BTC strategija „${st}“, ${tf} grafikas${l>1?`, svertas ${l}x`:''}, ${d0} – ${d1}. BTC per tą laiką: ${bh}. Istorinis testas, ne finansinis patarimas. Patikrink savo strategiją:`,srcT:'Duomenų šaltiniai (sugrupuoti ir suapvalinti):',title:'BTC strategijų testeris',install:'Įdiegti telefone',support:'Paremti kūrėją',disclaimer:'Tai istorinis patikrinimas, ne finansinis patarimas. Praeities rezultatai negarantuoja ateities.',
+ presets:['Pavyzdys · 1 val.','Pavyzdys · 15 min','Greitas skalpingas · 5 min','25x skalpingas'],tf:{'5m':'5 min','15m':'15 min','1h':'1 val.'},
  dataNote:(tf,a,b,n)=>`Bitstamp BTC/USD, ${tf} žvakės · ${a} – ${b} · ${n} žvakių`,loading:'Kraunami duomenys…',loadErr:'Nepavyko įkelti duomenų. Perkraukite puslapį.',
  zoomOut:'Tolinti',zoomIn:'Artinti',toEnd:'Į pabaigą',lgLong:'pirkimas (long)',lgShort:'pardavimas trumpai (short)',lgExit:'■ išėjimas: žalias pelnas, raudonas nuostolis',lgHelp:'Tempkite grafiką į šonus, artinkite ratuku arba mygtukais',
  st:{ret:'Strategijos grąža',bh:'BTC kaina per laikotarpį',end:'Galutinis kapitalas',n:'Sandorių',win:'Pelningų sandorių',pf:'Pelno faktorius',dd:'Didžiausias kritimas',fees:'Sumokėta mokesčių'},
  v:{few:'Per mažai sandorių išvadoms',both:'Pelninga ir mokymo, ir patikrinimo dalyje',over:'Veikė tik duomenyse, pagal kuriuos parinkta – patikrinimo dalyje nuostolis',testOnly:'Patikrinimo dalyje pelninga, bet mokymo dalyje – nuostolis',none:'Nuostolinga abiejose dalyse',train:'Mokymo dalis',test:'Patikrinimas',tr:'sand.',
-  fewN:n=>`Tik ${n} sandoriai – rezultatą gali lemti atsitiktinumas.`,short:(s,b)=>`${s} pelno davė pardavimai trumpai, o BTC per laikotarpį pakito ${b}. Kylančioje rinkoje rezultatas gali būti daug prastesnis.`,long:s=>`${s} pelno davė pirkimai kylančioje rinkoje.`,
+  lag:(a,b)=>`Tiesiog laikant BTC būtumėte gavę daugiau: ${b} prieš strategijos ${a}.`,fewN:n=>`Tik ${n} sandoriai – rezultatą gali lemti atsitiktinumas.`,short:(s,b)=>`${s} pelno davė pardavimai trumpai, o BTC per laikotarpį pakito ${b}. Kylančioje rinkoje rezultatas gali būti daug prastesnis.`,long:s=>`${s} pelno davė pirkimai kylančioje rinkoje.`,
   month:(m,s)=>`Vien ${m} davė ${s} viso pelno – rezultatas priklauso nuo vieno judesio.`,feeEat:s=>`Mokesčiai suvalgė ${s} pelno prieš mokesčius. Kuo trumpesni sandoriai, tuo labiau tai jaučiasi.`,feeLoss:(a,b)=>`Be mokesčių rezultatas būtų ${a} – mokesčiai (${b}) didžioji nuostolio dalis.`,
   liq:n=>`${n} sandoriai likviduoti dėl sverto – prarasta visa jiems skirta suma.`,lev:(l,m)=>`Su ${l}x svertu BTC judesys ${m} prieš jus prarytų visą įkeistą sumą.`},
  now:{last:'Paskutinis signalas:',at:'ties',none:'Signalų nėra',buy:'PIRKTI',sell:'PARDUOTI',open:(d,e,p)=>`Duomenų pabaigoje pozicija dar atidaryta (${d} nuo ${e}, dabar ${p} nuo įkeistos sumos).`,flat:'Duomenų pabaigoje pozicijos nėra.',live:'Tai ne tiesioginė kaina.',long:'pirkimas',short:'pardavimas'},
@@ -210,7 +211,7 @@ lt:{title:'BTC strategijų testeris',install:'Įdiegti telefone',support:'Paremt
  fsStrat:'Strategija',trendOn:'Prekiauti tik ilgojo trendo kryptimi',trendLen:'Trendo EMA ilgis (žvakėmis)',side:'Kryptis',sideBoth:'Pirkimai ir pardavimai trumpai',sideLong:'Tik pirkimai (long)',sideShort:'Tik pardavimai trumpai (short)',
  fsExit:'Išėjimas iš sandorio',stopMode:'TP ir SL matuojami',modeAtr:'ATR kartais (prisitaiko prie svyravimų)',modePct:'Procentais nuo kainos',tpL:'Take profit',slL:'Stop loss',maxBars:'Laiko limitas, žvakių (0 – be limito)',flip:'Išeiti ir apsiversti gavus priešingą signalą',tpNote:'0 prie take profit reiškia, kad pelnui leidžiama augti, kol suveiks stop loss arba priešingas signalas.',
  fsMoney:'Pinigai ir mokesčiai',capital:'Pradinis kapitalas, $',size:'Pozicijos dydis, % kapitalo',lev:'Svertas, x',fee:'Mokestis už pusę, %',slip:'Praslydimas, %',feeNote:'Mokestis imamas įeinant ir išeinant. 0,05 % – įprastas ateities sandorių „taker“ mokestis biržose.',
- fsOpt:'Parametrų paieška',optNote:'Išbando šimtus derinių tik pagal mokymo dalį (pirmus 70 % laikotarpio), o rezultatą tikrina likusiuose 30 %, kurių paieška nematė.',optBtn:'Rasti geriausius parametrus',reset:'Atstatyti rekomenduojamus',
+ fsOpt:'Parametrų paieška',optNote:'Išbando šimtus derinių tik pagal mokymo dalį (pirmus 70 % laikotarpio), o rezultatą tikrina likusiuose 30 %, kurių paieška nematė.',optBtn:'Rasti geriausius parametrus',reset:'Atstatyti pradinius',
  optRun:(a,b)=>`Tikrinama ${a} iš ${b}…`,optNone:'Nė vienas derinys mokymo dalyje nedavė bent 20 sandorių. Išbandykite kitą laiko rėmą.',optRes:(a,b)=>`Geriausias derinys mokymo dalyje: ${a}. Patikrinimo dalyje, kurios paieška nematė: ${b}.`,optOver:' Tai rodo, kad rastas derinys tik „prisitaikė“ prie praeities.',
  strats:{ema:['Trendo sekimas','EMA susikirtimas','Perka, kai greitas slankusis vidurkis kerta lėtą iš apačios, ir parduoda atvirkščiai. Su trendo filtru prekiauja tik ilgojo trendo kryptimi.',['Greitas EMA','Lėtas EMA']],
   rsi:['Kritimo pirkimas','RSI atšokimas','Perka, kai RSI nukrenta žemiau ribos ir vėl pakyla (kaina perparduota), parduoda atvirkščiai. Su trendo filtru perka tik kylant ilgajam trendui.',['RSI ilgis','Pirkimo riba','Pardavimo riba']],
@@ -221,13 +222,13 @@ lt:{title:'BTC strategijų testeris',install:'Įdiegti telefone',support:'Paremt
   ios:'iPhone ir iPad (Safari)',iSteps:['Atidarykite šį puslapį „Safari“ naršyklėje.','Paspauskite „Bendrinti“ mygtuką (kvadratas su rodykle).','Pasirinkite „Į pradžios ekraną“ ir „Pridėti“.'],
   frame:'Claude puslapyje programėlė įsidės kaip greita nuoroda į pradžios ekraną. Pilna versija, veikianti be interneto, įdiegiama iš savo svetainės (pvz., GitHub Pages).',close:'Uždaryti'},
 },
-en:{title:'BTC Strategy Tester',install:'Install on phone',support:'Support the developer',disclaimer:'This is a historical test, not financial advice. Past results do not guarantee future returns.',
- presets:['Tested · 1 h','Tested · 15 min','Fast scalping · 5 min','Like the video · 25x'],tf:{'5m':'5 min','15m':'15 min','1h':'1 h'},
+en:{share:'Share result',copied:'Result copied. Paste it into a message or comment.',copyNo:'Could not copy. The browser does not allow it.',shareTx:(a,b,st,tf,l,d0,d1,bh)=>`${a} became ${b}. BTC strategy “${st}”, ${tf} chart${l>1?`, ${l}x leverage`:''}, ${d0} – ${d1}. BTC over the same time: ${bh}. Historical test, not financial advice. Test your own strategy:`,srcT:'Data sources (grouped and rounded):',title:'BTC Strategy Tester',install:'Install on phone',support:'Support the developer',disclaimer:'This is a historical test, not financial advice. Past results do not guarantee future returns.',
+ presets:['Example · 1 h','Example · 15 min','Fast scalping · 5 min','25x scalping'],tf:{'5m':'5 min','15m':'15 min','1h':'1 h'},
  dataNote:(tf,a,b,n)=>`Bitstamp BTC/USD, ${tf} candles · ${a} – ${b} · ${n} candles`,loading:'Loading data…',loadErr:'Could not load data. Please reload the page.',
  zoomOut:'Zoom out',zoomIn:'Zoom in',toEnd:'Go to end',lgLong:'buy (long)',lgShort:'sell short',lgExit:'■ exit: green profit, red loss',lgHelp:'Drag the chart sideways, zoom with the wheel or buttons',
  st:{ret:'Strategy return',bh:'BTC price over period',end:'Final capital',n:'Trades',win:'Winning trades',pf:'Profit factor',dd:'Max drawdown',fees:'Fees paid'},
  v:{few:'Too few trades to conclude anything',both:'Profitable in both the training and test periods',over:'Only worked on the data it was tuned on – loss in the test period',testOnly:'Profitable in the test period, but lost in training',none:'Lost money in both periods',train:'Training period',test:'Test period',tr:'trades',
-  fewN:n=>`Only ${n} trades – the result may be down to luck.`,short:(s,b)=>`${s} of the profit came from short sells while BTC moved ${b}. In a rising market the result could be much worse.`,long:s=>`${s} of the profit came from buys in a rising market.`,
+  lag:(a,b)=>`Simply holding BTC would have made more: ${b} against ${a} for the strategy.`,fewN:n=>`Only ${n} trades – the result may be down to luck.`,short:(s,b)=>`${s} of the profit came from short sells while BTC moved ${b}. In a rising market the result could be much worse.`,long:s=>`${s} of the profit came from buys in a rising market.`,
   month:(m,s)=>`${m} alone produced ${s} of all profit – the result hinges on one move.`,feeEat:s=>`Fees ate ${s} of the pre-fee profit. The shorter the trades, the more this bites.`,feeLoss:(a,b)=>`Without fees the result would be ${a} – fees (${b}) are most of the loss.`,
   liq:n=>`${n} trades were liquidated because of leverage – their whole margin was lost.`,lev:(l,m)=>`At ${l}x leverage a ${m} BTC move against you wipes out the whole margin.`},
  now:{last:'Last signal:',at:'at',none:'No signals',buy:'BUY',sell:'SELL',open:(d,e,p)=>`A position is still open at the end of the data (${d} from ${e}, now ${p} on margin).`,flat:'No open position at the end of the data.',live:'This is not a live price.',long:'long',short:'short'},
@@ -240,7 +241,7 @@ en:{title:'BTC Strategy Tester',install:'Install on phone',support:'Support the 
  fsStrat:'Strategy',trendOn:'Only trade with the long-term trend',trendLen:'Trend EMA length (candles)',side:'Direction',sideBoth:'Longs and shorts',sideLong:'Longs only',sideShort:'Shorts only',
  fsExit:'Exiting a trade',stopMode:'TP and SL measured in',modeAtr:'ATR multiples (adapts to volatility)',modePct:'Percent of price',tpL:'Take profit',slL:'Stop loss',maxBars:'Time limit, candles (0 = none)',flip:'Exit and reverse on an opposite signal',tpNote:'A take profit of 0 lets profits run until the stop loss or an opposite signal.',
  fsMoney:'Money and fees',capital:'Starting capital, $',size:'Position size, % of capital',lev:'Leverage, x',fee:'Fee per side, %',slip:'Slippage, %',feeNote:'The fee is charged on entry and on exit. 0.05% is a typical futures taker fee.',
- fsOpt:'Parameter search',optNote:'Tries hundreds of combinations on the training period only (first 70%), then checks the winner on the remaining 30% it never saw.',optBtn:'Find the best parameters',reset:'Reset to recommended',
+ fsOpt:'Parameter search',optNote:'Tries hundreds of combinations on the training period only (first 70%), then checks the winner on the remaining 30% it never saw.',optBtn:'Find the best parameters',reset:'Restore defaults',
  optRun:(a,b)=>`Testing ${a} of ${b}…`,optNone:'No combination produced at least 20 trades in training. Try another timeframe.',optRes:(a,b)=>`Best combination in training: ${a}. In the unseen test period: ${b}.`,optOver:' This shows the combination was just fitted to the past.',
  strats:{ema:['Trend following','EMA crossover','Buys when the fast moving average crosses above the slow one and sells on the opposite cross. With the trend filter it only trades in the long-term trend direction.',['Fast EMA','Slow EMA']],
   rsi:['Buy the dip','RSI bounce','Buys when RSI drops below the threshold and turns back up (oversold), sells the opposite. With the trend filter it only buys in a rising long-term trend.',['RSI length','Buy level','Sell level']],
@@ -253,6 +254,9 @@ en:{title:'BTC Strategy Tester',install:'Install on phone',support:'Support the 
 }};
 let lang='lt';try{const s=localStorage.getItem('btc-tester-lang');if(L[s])lang=s}catch(e){}
 let T=L[lang];
+const FILE={'5m':'btc_5m.json','15m':'btc_15m_v2.json','1h':'btc_1h_v2.json'};
+// Suspaustas formatas: pokyčiai nuo ankstesnės žvakės uždarymo
+function unpack(j){if(Array.isArray(j))return j;const a=[];let p=0;for(let i=0;i<j.n;i++){const k=i*5,o=p+j.d[k],c=o+j.d[k+3];a.push([j.t0+i*j.step,o,Math.max(o,c)+j.d[k+1],Math.min(o,c)-j.d[k+2],c,j.d[k+4]/j.v]);p=c}return a}
 const TFS={'5m':300,'15m':900,'1h':3600};
 const BASE={capital:1000,fee:0.05,slip:0.01,lev:1,size:100,flip:true,stopMode:'atr',side:'both',trendOn:true,trendLen:200,maxBars:0};
 const SP={ema:{fast:9,slow:21},rsi:{len:14,lo:30,hi:70},don:{len:20},bb:{len:20,k:2}};
@@ -314,6 +318,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='reset'){P=presetState(0);syncUI();load(true)}
  else if(b.id==='more'){shown+=60;table()}
  else if(b.id==='opt')optimize();
+ else if(b.id==='share')share();
  else if(b.id==='installBtn'){gc('install-click');if(deferred)doInstall();else installDlg()}
  else if(b.id==='doInstall'&&deferred)doInstall();
  else if(b.id==='dlgClose')$('dlg').close();
@@ -336,6 +341,10 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst
 addEventListener('appinstalled',()=>{deferred=null;gc('installed');$('installBtn').hidden=true;toast(T.ins.installed)});
 function doInstall(){const ev=deferred;deferred=null;ev.prompt();ev.userChoice.then(c=>{if(c.outcome!=='accepted'){deferred=ev}}).catch(()=>{}).finally(()=>{try{$('dlg').close()}catch(e){}})}
 function gc(n){try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'btc-testeris-'+n,title:n,event:true})}catch(e){}}
+async function share(){if(!R)return;gc('share');const s=R.full.stats,S=R.S,u='https://andriux29.github.io/btc-testeris/'+(P.preset>=0?'#p'+P.preset:''),
+ tx=T.shareTx(usd(R.p.capital),usd(s.end),T.strats[P.strat][0],T.tf[P.tf],R.p.lev,day(S.t[0]),day(S.t[S.n-1]),pct(s.bh));
+ if(navigator.share&&window.self===window.top&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:T.title,text:tx,url:u});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(tx+' '+u);toast(T.copied)}catch(e){toast(T.copyNo)}}
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4500)}
 $('support').addEventListener('click',e=>{const a=e.target.closest('a');if(a)gc(a.href.startsWith('mailto')?'idea-click':'support-click')});
 if(standalone)$('installBtn').hidden=true;
@@ -350,9 +359,9 @@ function installDlg(){const I=T.ins,framed=window.self!==window.top,ios=/iphone|
 async function load(resetView){
  const tf=P.tf;$('load').hidden=!!DATA[tf];
  if(!DATA[tf]){
-  if(!LOADING[tf])LOADING[tf]=(async()=>{const res=await fetch('btc_'+tf+'.json');if(!res.ok)throw new Error(res.status);const rd=res.body.getReader();let got=0,parts=[];
+  if(!LOADING[tf])LOADING[tf]=(async()=>{const res=await fetch(FILE[tf]);if(!res.ok)throw new Error(res.status);const rd=res.body.getReader();let got=0,parts=[];
    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(P.tf===tf)$('load').textContent=T.loading+' '+fmt(got/1048576,1)+' MB'}
-   const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());DATA[tf]=E.series(JSON.parse(txt))})();
+   const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());DATA[tf]=E.series(unpack(JSON.parse(txt)))})();
   try{await LOADING[tf]}catch(e){$('load').textContent=T.loadErr;LOADING[tf]=null;return}
   if(P.tf!==tf)return;$('load').hidden=true;
  }
@@ -395,6 +404,7 @@ function verdict(){
  else if(b.ret>0){title=v.testOnly;col='var(--btc)'}
  else{title=v.none;col='var(--dn)'}
  const pts=[];
+ if(f.bh>0&&f.ret<f.bh)pts.push(v.lag(pct(f.ret),pct(f.bh)));
  if(f.n>=15&&f.n<40)pts.push(v.fewN(f.n));
  if(tot>0&&sp>0.75*tot&&R.p.side!=='long')pts.push(v.short(P0(sp/tot*100),pct(f.bh)));
  if(tot>0&&lp>0.75*tot&&R.p.side!=='short'&&f.bh>0)pts.push(v.long(P0(lp/tot*100)));
@@ -406,7 +416,7 @@ function verdict(){
  $('verdict').innerHTML=`<h2 style="color:${col}">${title}</h2>
  <div class="split"><div><span class="small">${v.train} · ${day(S.t[1])} – ${day(S.t[cut-1])}</span><br><b class="${cls(a.ret)}">${pct(a.ret)}</b> <span class="small">${a.n} ${v.tr} · BTC ${pct(a.bh)}</span></div>
  <div><span class="small">${v.test} · ${day(S.t[cut])} – ${day(S.t[S.n-1])}</span><br><b class="${cls(b.ret)}">${pct(b.ret)}</b> <span class="small">${b.n} ${v.tr} · BTC ${pct(b.bh)}</span></div></div>
- ${pts.length?`<ul>${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`;
+ ${pts.length?`<ul>${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<div><button id="share">${T.share}</button></div>`;
 }
 function now(){const{S,sig,full}=R,n=T.now;let j=S.n-1;while(j>0&&!sig[j])j--;
  const last=full.trades[full.trades.length-1],open=last&&last.why==='end'?last:null;
@@ -509,7 +519,9 @@ async function optimize(){
 
 // ---- pradžia
 const h=window.claude?.hot;h?.snapshot?.(()=>({P,V,lang}));
-function start(d){if(d&&d.P&&TFS[d.P.tf]){P=d.P;V=d.V||V;if(L[d.lang])lang=d.lang}applyLang();load(!(d&&d.V))}
+function fromHash(){const m=/^#p([0-3])$/.exec(location.hash);return m?presetState(+m[1]):null}
+addEventListener('hashchange',()=>{const p=fromHash();if(p){P=p;syncUI();load(true)}});
+function start(d){const hp=!d&&fromHash();if(hp)P=hp;if(d&&d.P&&TFS[d.P.tf]){P=d.P;V=d.V||V;if(L[d.lang])lang=d.lang}applyLang();load(!(d&&d.V))}
 h?.ready?h.ready(start):start(h?.data);
 }</script>
 <!-- Lankytojų skaičiavimas: tas pats GoatCounter kaip Žvyrkelyje, puslapis rodomas kaip „btc-testeris“ -->
